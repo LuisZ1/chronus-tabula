@@ -237,8 +237,8 @@ body.nv #followInput {
 .nv-cab {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
+	gap: 10px;
+	min-height: 30px;
 	padding: 14px 16px 10px;
 }
 .nv-cab h2 {

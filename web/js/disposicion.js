@@ -10,7 +10,9 @@ const NV = {
 	marca: null, // anillo sobre la batalla o el acontecimiento elegido
 	territorio: null, // capa del país elegido (se perfila mientras dure la ficha)
 	clave: null, // de quién depende (SUBJECTO), para volver a encontrarlo cuando cambia el año
-	nombre: null // y el nombre de la pieza pulsada (una metrópoli y sus dominios comparten clave)
+	nombre: null, // y el nombre de la pieza pulsada (una metrópoli y sus dominios comparten clave)
+	punto: null, // dónde está la batalla o el acontecimiento elegido
+	atras: [] // por dónde se ha llegado a lo que enseña el panel (botón «volver»)
 };
 
 const NV_TITULOS = { ficha: 'nv.ficha', anio: 'nv.anio', entidades: 'nv.entidades', capas: 'nv.capas' };
@@ -73,6 +75,7 @@ function nvQuitarSeleccion() {
 	}
 	NV.clave = null;
 	NV.nombre = null;
+	NV.punto = null;
 }
 
 function nvCerrarFicha() {
@@ -85,8 +88,81 @@ function nvCerrarFicha() {
 	document.getElementById('nvTab-ficha').classList.remove('con-dato');
 }
 
+/* un anillo de HTML, no un círculo de Leaflet: con preferCanvas un círculo crea
+   un lienzo que cubre el mapa entero y se queda con todos los clics */
+function nvAnillo(latlng) {
+	NV.punto = latlng;
+	NV.marca = L.marker(latlng, {
+		icon: L.divIcon({ className: 'nv-anillo', iconSize: [34, 34], iconAnchor: [17, 17] }),
+		interactive: false,
+		keyboard: false,
+		zIndexOffset: -1000
+	}).addTo(map);
+}
+
+/* ---------- volver: el panel recuerda por dónde se ha llegado ---------- */
+
+/* lo que el panel enseña ahora mismo, para poder volver a ello */
+function nvEstado() {
+	const caja = document.getElementById('nvFicha');
+	const vista = document.getElementById('nvVista-' + NV.vista);
+	const e = { vista: NV.vista, scroll: vista ? vista.scrollTop : 0 };
+	if (NV.vista === 'ficha') {
+		if (caja.hidden) return null; // la ficha vacía no es un sitio al que volver
+		e.html = caja.innerHTML;
+		e.clave = NV.clave;
+		e.nombre = NV.nombre;
+		e.punto = NV.punto;
+	}
+	return e;
+}
+
+function nvPintarAtras() {
+	document.getElementById('nvAtras').hidden = !NV.atras.length;
+}
+
+function nvOlvidarCamino() {
+	NV.atras = [];
+	nvPintarAtras();
+}
+
+function nvVolver() {
+	const e = NV.atras.pop();
+	nvPintarAtras();
+	if (!e) return;
+	if (e.vista === 'ficha') {
+		// la ficha anterior, con su selección en el mapa
+		nvQuitarSeleccion();
+		const caja = document.getElementById('nvFicha');
+		caja.innerHTML = e.html;
+		caja.hidden = false;
+		document.getElementById('nvFichaVacia').hidden = true;
+		document.getElementById('nvFichaCerrar').hidden = false;
+		if (e.clave) {
+			NV.clave = e.clave;
+			NV.nombre = e.nombre;
+			nvAnioFicha = state.requestedYear;
+			nvCapaFicha = state.layer;
+			nvRepintarSeleccion(); // la perfila y la pone al día del año que se esté viendo
+		} else {
+			if (e.punto) nvAnillo(e.punto);
+			cargarExtracto(caja);
+		}
+	}
+	nvMostrar(e.vista);
+	document.getElementById('nvVista-' + e.vista).scrollTop = e.scroll;
+	// el botón puede haberse ocultado: el foco no se pierde
+	const atras = document.getElementById('nvAtras');
+	(atras.hidden ? document.getElementById('nvVista-' + e.vista) : atras).focus({ preventScroll: true });
+}
+
 /* la llama fichas.js cuando Leaflet va a abrir un globo: recibe su HTML y el globo */
 window.fichaEnPanel = function (html, popup) {
+	// de dónde se viene: la lista de «Este año», otra ficha…
+	const antes = nvPanelAbierto() ? nvEstado() : null;
+	if (antes) NV.atras.push(antes);
+	if (NV.atras.length > 30) NV.atras.shift();
+	nvPintarAtras();
 	nvQuitarSeleccion();
 	// qué se ha elegido: un territorio se perfila; un punto (batalla, evento) lleva un anillo
 	const origen = popup && popup._source;
@@ -99,14 +175,7 @@ window.fichaEnPanel = function (html, popup) {
 		nvCapaFicha = state.layer;
 		resaltarTerritorio(origen, true);
 	} else if (popup && popup.getLatLng()) {
-// un anillo de HTML, no un círculo de Leaflet: con preferCanvas un círculo crea
-		// un lienzo que cubre el mapa entero y se queda con todos los clics
-		NV.marca = L.marker(popup.getLatLng(), {
-			icon: L.divIcon({ className: 'nv-anillo', iconSize: [34, 34], iconAnchor: [17, 17] }),
-			interactive: false,
-			keyboard: false,
-			zIndexOffset: -1000
-		}).addTo(map);
+nvAnillo(popup.getLatLng());
 	}
 	const caja = document.getElementById('nvFicha');
 	caja.innerHTML = html;
@@ -181,6 +250,7 @@ function nvMontar() {
 	tabs.forEach(b => {
 		b.addEventListener('click', () => {
 			// pulsar la sección abierta pliega el panel: el mapa gana todo el ancho
+			nvOlvidarCamino(); // las secciones son el primer nivel: no hay «atrás» entre ellas
 			if (nvPanelAbierto() && NV.vista === b.dataset.vista) nvOcultarPanel();
 			else nvMostrar(b.dataset.vista);
 		});
@@ -195,14 +265,12 @@ function nvMontar() {
 			if (j < 0) return;
 			ev.preventDefault();
 			ev.stopPropagation();
+			nvOlvidarCamino();
 			nvMostrar(tabs[j].dataset.vista);
 			tabs[j].focus();
 		});
 	});
-	document.getElementById('nvCerrar').addEventListener('click', () => {
-		nvOcultarPanel();
-		document.getElementById('nvTab-' + NV.vista).focus();
-	});
+	document.getElementById('nvAtras').addEventListener('click', nvVolver);
 	document.getElementById('nvFichaCerrar').addEventListener('click', nvCerrarFicha);
 
 	// «/» enfoca el buscador (tiempo.js): si el panel está plegado, se abre antes
