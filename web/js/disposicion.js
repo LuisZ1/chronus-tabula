@@ -99,13 +99,13 @@ window.fichaEnPanel = function (html, popup) {
 		nvCapaFicha = state.layer;
 		resaltarTerritorio(origen, true);
 	} else if (popup && popup.getLatLng()) {
-		NV.marca = L.circleMarker(popup.getLatLng(), {
-			radius: 15,
-			color: '#14202b',
-			weight: 2.4,
-			fill: false,
+// un anillo de HTML, no un círculo de Leaflet: con preferCanvas un círculo crea
+		// un lienzo que cubre el mapa entero y se queda con todos los clics
+		NV.marca = L.marker(popup.getLatLng(), {
+			icon: L.divIcon({ className: 'nv-anillo', iconSize: [34, 34], iconAnchor: [17, 17] }),
 			interactive: false,
-			pane: 'markerPane'
+			keyboard: false,
+			zIndexOffset: -1000
 		}).addTo(map);
 	}
 	const caja = document.getElementById('nvFicha');
