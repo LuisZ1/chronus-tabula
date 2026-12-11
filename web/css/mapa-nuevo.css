@@ -1,0 +1,440 @@
+/* Chronus Tabula — mapa-nuevo.css
+   Propuesta de nueva interfaz del mapa (mapa-nuevo.html), solo escritorio.
+   Se carga DESPUÉS de styles.css y cambia la disposición, no la identidad:
+   mismo papel, mismos filetes de tinta y la misma tipografía (DESIGN.md).
+
+   ┌──────┬─────────────────────────────┬───────────────┐
+   │      │                             │               │
+   │ barra│            mapa             │    panel de   │
+   │ late-│                             │  información  │
+   │ ral  ├─────────────────────────────┤               │
+   │      │       selector de año       │               │
+   └──────┴─────────────────────────────┴───────────────┘
+
+   Todo lo que antes flotaba sobre el mapa tiene ahora sitio propio: el mapa
+   queda limpio (solo el año, el zoom y el mapa base) y nada tapa a nada. */
+
+body.nv {
+	overflow: hidden;
+	background: var(--papel);
+}
+.nv-marco {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-rows: minmax(0, 1fr) auto;
+	grid-template-areas:
+		'rail mapa panel'
+		'rail tiempo panel';
+	height: 100vh;
+	height: 100dvh;
+}
+
+/* ---------- barra lateral ---------- */
+
+.nv-rail {
+	grid-area: rail;
+	zoom: var(--ui);
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	width: 76px;
+	background: var(--papel);
+	border-right: 1.5px solid var(--tinta);
+}
+.nv-logo {
+	display: grid;
+	place-items: center;
+	height: 60px;
+	border-bottom: 1px solid var(--linea);
+	color: var(--papel);
+	text-decoration: none;
+}
+.nv-logo span {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	background: var(--oceano);
+	border-radius: var(--r-control);
+	font: 800 19px/1 var(--font);
+	font-stretch: var(--estrecha, 62%);
+	letter-spacing: 0.04em;
+}
+.nv-logo:focus-visible span {
+	outline: 2px solid var(--oceano);
+	outline-offset: 2px;
+}
+.nv-tabs {
+	display: flex;
+	flex-direction: column;
+	padding: 8px 0;
+}
+.nv-tab {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 5px;
+	padding: 11px 2px 9px;
+	border: 0;
+	background: none;
+	color: var(--tinta-2);
+	font: 700 12px/1.1 var(--font);
+	font-stretch: var(--estrecha, 62%);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	cursor: pointer;
+}
+.nv-tab svg {
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+/* la sección abierta: filete de tinta a la izquierda, como una pestaña de archivador */
+.nv-tab[aria-selected='true'] {
+	color: var(--tinta);
+	background: var(--papel-2);
+}
+.nv-tab[aria-selected='true']::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 4px;
+	background: var(--oceano);
+}
+.nv-tab:focus-visible {
+	outline: 2px solid var(--oceano);
+	outline-offset: -3px;
+}
+/* aviso de que hay ficha abierta aunque se esté mirando otra sección */
+.nv-tab.con-dato::after {
+	content: '';
+	position: absolute;
+	top: 8px;
+	right: 18px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--rojo);
+	border: 1.5px solid var(--papel);
+}
+@media (hover: hover) and (pointer: fine) {
+	.nv-tab:hover {
+		color: var(--tinta);
+		background: var(--papel-2);
+	}
+}
+.nv-utiles {
+	margin-top: auto;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 0 14px;
+	border-top: 1px solid var(--linea);
+}
+.nv-utiles .top-btn,
+.nv-utiles #helpBtn,
+.nv-utiles .lang-btn {
+	width: 40px;
+	height: 36px;
+	flex: 0 0 36px;
+}
+/* el menú de idioma se abre hacia la derecha, sobre el mapa */
+.nv-utiles .lang-menu {
+	top: auto;
+	bottom: 0;
+	left: calc(100% + 10px);
+	translate: 0 0;
+	flex-direction: row;
+	transform-origin: left center;
+}
+
+/* ---------- mapa ---------- */
+
+.nv-mapa {
+	grid-area: mapa;
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+body.nv #map {
+	position: absolute;
+	inset: 0;
+}
+body.nv #cartelaAnio {
+	top: 12px;
+	left: 12px;
+}
+body.nv #loading {
+	top: 14px;
+}
+body.nv #errorDatos {
+	top: 14px;
+}
+
+/* ---------- selector de año: una banda bajo el mapa, a todo el ancho ---------- */
+
+body.nv #timebar {
+	grid-area: tiempo;
+	position: static;
+	transform: none;
+	width: auto;
+	max-width: none;
+	margin: 0;
+	padding: 14px 24px 10px;
+	background: var(--papel);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	border: 0;
+	border-top: 1.5px solid var(--tinta);
+	border-radius: 0;
+	box-shadow: none;
+}
+
+/* ---------- panel de información ---------- */
+
+.nv-panel {
+	grid-area: panel;
+	zoom: var(--ui);
+	display: flex;
+	flex-direction: column;
+	width: 384px;
+	min-height: 0;
+	background: var(--papel);
+	border-left: 1.5px solid var(--tinta);
+}
+body.nv.sin-panel .nv-panel {
+	display: none;
+}
+.nv-buscar {
+	padding: 12px 16px;
+	border-bottom: 1px solid var(--linea);
+}
+.nv-buscar .follow-box {
+	display: flex;
+	gap: 6px;
+}
+body.nv #followInput {
+	flex: 1;
+	width: auto;
+	height: 36px;
+	padding: 0 10px;
+	background: var(--papel-2);
+	font-size: 14px;
+}
+.nv-buscar .mini-btn {
+	width: 36px;
+	height: 36px;
+}
+.nv-cab {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 14px 16px 10px;
+}
+.nv-cab h2 {
+	margin: 0;
+	font: 800 22px/1 var(--font);
+	font-stretch: var(--estrecha, 62%);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--tinta);
+}
+.nv-cab .mini-btn {
+	width: 30px;
+	height: 30px;
+}
+.nv-vista {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 0 16px 16px;
+	border-top: 1px solid var(--tinta);
+}
+.nv-vista[hidden] {
+	display: none;
+}
+.nv-vista:focus {
+	outline: none;
+}
+
+/* ficha */
+.nv-vacio {
+	margin-top: 20px;
+	padding: 18px 16px;
+	border: 1px dashed var(--linea);
+	border-radius: var(--r-panel);
+	color: var(--tinta-2);
+	font-size: 14px;
+	line-height: 1.45;
+}
+.nv-vacio strong {
+	display: block;
+	margin-bottom: 4px;
+	color: var(--tinta);
+	font: 800 15px/1.2 var(--font);
+	font-stretch: 75%;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+.nv-vacio p {
+	margin: 0;
+}
+body.nv #nvFicha {
+	flex: none;
+	overflow: visible;
+	padding: 16px 0 0;
+}
+body.nv #nvFicha .territory-popup h3 {
+	margin-right: 0;
+}
+body.nv #nvFicha[hidden] {
+	display: none;
+}
+.nv-ausente {
+	margin: 0 0 12px;
+	padding: 8px 10px;
+	border: 1px solid var(--aviso);
+	border-radius: var(--r-control);
+	color: var(--tinta);
+	font-size: 13px;
+	line-height: 1.4;
+}
+.nv-soltar {
+	align-self: flex-start;
+	margin-top: 16px;
+	height: 34px;
+	padding: 0 12px;
+	border: 1px solid var(--linea);
+	border-radius: var(--r-control);
+	background: var(--papel);
+	color: var(--tinta);
+	font: 600 13px var(--font);
+	cursor: pointer;
+}
+.nv-soltar[hidden] {
+	display: none;
+}
+.nv-soltar:focus-visible {
+	outline: 2px solid var(--oceano);
+	outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+	.nv-soltar:hover {
+		border-color: var(--tinta);
+		background: var(--papel-2);
+	}
+}
+
+/* los tres paneles de antes pierden su caja: ahora son el contenido de una sección */
+body.nv #yearPanel,
+body.nv #legendPanel,
+body.nv #layersPanel {
+	position: static;
+	zoom: 1;
+	max-height: none;
+	padding: 0;
+	background: none;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+body.nv #legendPanel {
+	flex: 1;
+	min-height: 0;
+}
+/* el título lo lleva la cabecera del panel; los botones de plegar sobran */
+body.nv #legendPanel .panel-title,
+body.nv #layersPanel .panel-title,
+body.nv #yearPanelToggle {
+	display: none;
+}
+body.nv #yearPanel .panel-title {
+	padding: 12px 0 2px;
+	font-size: 13px;
+	color: var(--tinta);
+}
+/* aunque se plegaran en el mapa actual (se recuerda), aquí siempre se ven */
+body.nv #yearPanel.collapsed #yearPanelBody,
+body.nv #legendPanel.collapsed #legendList,
+body.nv #legendPanel.collapsed #legendFilter {
+	display: block;
+}
+body.nv #layersPanel.collapsed label {
+	display: flex;
+}
+body.nv #yearPanelBody,
+body.nv #legendList {
+	overflow: visible;
+}
+body.nv #legendFilter {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	flex: none;
+	height: 36px;
+	margin: 12px 0 6px;
+	font-size: 14px;
+	box-shadow: 0 -12px 0 var(--papel), 0 6px 0 var(--papel);
+}
+body.nv .yp-sec {
+	margin-top: 14px;
+	padding-bottom: 4px;
+	border-bottom: 1px solid var(--linea);
+	font-size: 12px;
+}
+body.nv .yp-row,
+body.nv .legend-row {
+	padding-top: 7px;
+	padding-bottom: 7px;
+	font-size: 14px;
+}
+body.nv #layersPanel {
+	gap: 0;
+	padding-top: 8px;
+	font-size: 15px;
+}
+body.nv #layersPanel label {
+	min-height: 40px;
+	gap: 10px;
+	border-bottom: 1px solid var(--linea-suave);
+}
+body.nv #layersPanel input[type='checkbox'] {
+	width: 18px;
+	height: 18px;
+	accent-color: var(--oceano);
+}
+body.nv #layersPanel .margen-row {
+	justify-content: space-between;
+}
+
+/* ---------- modo aula: sin panel, la barra lateral se queda (es la salida) ---------- */
+
+body.nv.aula .nv-panel {
+	display: none;
+}
+body.nv.aula #timebar,
+body.nv.aula #cartelaAnio {
+	zoom: calc(var(--ui) * 1.25);
+}
+
+/* ventanas de portátil pequeño: panel más estrecho */
+@media (max-width: 1180px) {
+	.nv-panel {
+		width: 320px;
+	}
+}

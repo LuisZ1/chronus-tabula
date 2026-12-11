@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <!-- color de la barra del navegador en móvil: el del fondo del mapa -->
+  <meta name="theme-color" content="#d4e6f1">
+  <title>Chronus Tabula — propuesta de nueva interfaz</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1d1f' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <!-- sistema visual común (tipografía Montserrat, colores, radios): antes que la hoja del mapa -->
+  <link rel="stylesheet" href="css/marca.css?v=5">
+  <!-- ?v=N rompe la caché del navegador cuando cambian estilos o lógica: súbelo al tocar css/js -->
+  <link rel="stylesheet" href="css/styles.css?v=39">
+  <!-- propuesta de rediseño: rejilla de barra lateral, mapa, barra de tiempo y panel -->
+  <link rel="stylesheet" href="css/mapa-nuevo.css?v=2">
+  <!-- la propuesta es de escritorio: en pantallas estrechas se abre el mapa actual -->
+  <script>if (window.matchMedia("(max-width: 900px)").matches) location.replace("mapa.html" + location.hash);</script>
+</head>
+<body class="nv">
+  <a class="saltar-mapa" href="#yearInput" data-i18n="ui.skip">Saltar a la barra de tiempo</a>
+  <main class="nv-marco">
+
+  <!-- barra lateral: qué enseña el panel de la derecha y, abajo, las utilidades -->
+  <nav class="nv-rail" data-i18n-aria="nv.rail" aria-label="Secciones del mapa">
+    <a class="nv-logo" href="index.html" data-i18n-title="nv.inicio" title="Volver a la portada" data-i18n-aria="nv.inicio" aria-label="Volver a la portada"><span aria-hidden="true">CT</span></a>
+    <div class="nv-tabs" role="tablist" aria-orientation="vertical">
+      <button type="button" class="nv-tab" role="tab" data-vista="ficha" id="nvTab-ficha" aria-controls="nvVista-ficha" aria-selected="false" data-i18n-title="nv.ficha" title="Ficha"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg><span data-i18n="nv.ficha">Ficha</span></button>
+      <button type="button" class="nv-tab" role="tab" data-vista="anio" id="nvTab-anio" aria-controls="nvVista-anio" aria-selected="false" data-i18n-title="nv.anio" title="Este año"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-i18n="nv.anio">Este año</span></button>
+      <button type="button" class="nv-tab" role="tab" data-vista="entidades" id="nvTab-entidades" aria-controls="nvVista-entidades" aria-selected="false" data-i18n-title="nv.entidades" title="Entidades"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg><span data-i18n="nv.entidades">Entidades</span></button>
+      <button type="button" class="nv-tab" role="tab" data-vista="capas" id="nvTab-capas" aria-controls="nvVista-capas" aria-selected="false" data-i18n-title="nv.capas" title="Capas"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span data-i18n="nv.capas">Capas</span></button>
+    </div>
+    <div class="nv-utiles">
+    <button type="button" id="copyBtn" class="top-btn" data-i18n-title="ui.copyLink" title="Copiar el enlace a este momento" data-i18n-aria="ui.copyLink" aria-label="Copiar el enlace a este momento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.3-3.3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0L5 13.3A4 4 0 0 0 10.7 19l1-1"/></svg></button>
+    <button type="button" id="aulaBtn" class="top-btn" aria-pressed="false" data-i18n-title="ui.classroom" title="Modo aula: letra grande y menos paneles" data-i18n-aria="ui.classroom" aria-label="Modo aula: letra grande y menos paneles"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v4M8 20h8"/></svg></button>
+    <button type="button" id="fullBtn" class="top-btn" data-i18n-title="ui.fullscreen" title="Pantalla completa" data-i18n-aria="ui.fullscreen" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <span class="lang-box">
+      <button type="button" id="langBtn" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu" title="Idioma · Language" aria-label="Idioma · Language"><span class="bandera" aria-hidden="true">🇪🇸</span></button>
+      <ul id="langMenu" class="lang-menu" role="listbox" aria-label="Idioma · Language" hidden>
+        <li role="option" data-lang="es" title="Español" aria-label="Español"><span class="bandera" aria-hidden="true">🇪🇸</span></li>
+        <li role="option" data-lang="en" title="English" aria-label="English"><span class="bandera" aria-hidden="true">🇬🇧</span></li>
+      </ul>
+      <select id="langSelect" hidden aria-hidden="true" tabindex="-1">
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </select>
+    </span>
+      <a href="index.html#controles" id="helpBtn" data-i18n-title="ui.help" title="Ayuda: cómo se usa el mapa" aria-label="Ayuda">?</a>
+    </div>
+  </nav>
+
+  <!-- el mapa: solo lleva encima el año, el zoom y el selector de mapa base -->
+  <section class="nv-mapa" data-i18n-aria="nv.mapa" aria-label="Mapa">
+    <div id="map"></div>
+    <div id="cartelaAnio">
+    <span class="ca-pre" data-i18n="ui.worldIn">El mundo en</span>
+    <strong id="cartelaNum">1492</strong>
+  </div>
+  <!-- el cambio de año se anuncia a los lectores de pantalla (con calma: no en cada paso del arrastre) -->
+  <div id="anuncioAnio" class="solo-lector" role="status" aria-live="polite"></div>
+    <div id="loading" class="hidden" role="status">
+    <div class="spinner"></div>
+    <span data-i18n="ui.loading">Cargando…</span>
+  </div>
+  </section>
+
+  <!-- abajo, el selector de año -->
+  <div id="timebar" role="region" data-i18n-aria="ui.sliderLabel" aria-label="Año del mapa">
+    <div class="timebar-row">
+      <button id="playBtn" class="step-btn" aria-pressed="false" data-i18n-title="play.title" title="Reproducir la historia" data-i18n-aria="play.title" aria-label="Reproducir la historia"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5L7 4.5Z"/></svg></button>
+      <select id="speedSelect" data-i18n-title="play.speed" title="Velocidad">
+        <option value="2500">1×</option>
+        <option value="1200" selected>2×</option>
+        <option value="600">4×</option>
+      </select>
+      <button id="prevYear" class="step-btn" title="Retroceder" aria-label="Retroceder"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg></button>
+      <div class="slider-wrap">
+        <div id="sliderBubble" class="slider-bubble" hidden>1492</div>
+        <input type="range" id="yearSlider" min="0" max="1000" step="1" value="497" data-i18n-aria="ui.sliderLabel" aria-label="Año del mapa">
+        <div id="timeMarks"></div>
+      </div>
+      <button id="nextYear" class="step-btn" title="Avanzar" aria-label="Avanzar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></button>
+      <input type="text" id="yearInput" value="1492" inputmode="numeric" autocomplete="off" spellcheck="false" enterkeyhint="go" data-i18n-title="ui.typeYear" title="Escribe un año: 1492, -500 o 500 a. C." data-i18n-aria="ui.typeYear" aria-label="Escribe un año: 1492, -500 o 500 a. C.">
+    </div>
+    <!-- marcas en móvil: franja a todo el ancho (el hueco bajo el deslizador es
+         demasiado estrecho); son un índice de pastillas que se tocan para ver la lista -->
+    <div id="timeMarksM"></div>
+    <!-- salto de las flechas visible (solo móvil; en escritorio basta el tooltip) -->
+    <div id="pasoInfo" class="paso-info"></div>
+    <!-- navegador de zoom (escritorio): tiradores para acercar/alejar la ventana visible -->
+    <div id="navBar" data-i18n-title="nav.title" title="Arrastra los tiradores para acercar la vista; el centro para desplazarte (doble clic: ver todo)">
+      <div class="nav-eras"></div>
+      <div class="nav-win" id="navWin"><span class="nav-h l"></span><span class="nav-h r"></span></div>
+    </div>
+    <div class="timebar-row labels">
+      <span class="range-edge" id="edgeLo">3000 a. C.</span>
+      <span id="showingLabel"><span data-i18n="ui.showing">Fronteras de</span>: <strong id="shownYear">1492</strong></span>
+      <span class="range-edge" id="edgeHi">2026</span>
+    </div>
+  </div>
+
+  <!-- a la derecha, la información: ficha de lo que se pulsa, el año, las entidades o las capas -->
+  <aside class="nv-panel" id="nvPanel" data-i18n-aria="nv.panel" aria-label="Información">
+    <div class="nv-buscar">
+      <span class="follow-box">
+      <input id="followInput" list="entidadesList" data-i18n-aria="follow.placeholder" aria-label="Seguir un reino…" data-i18n-placeholder="follow.placeholder" placeholder="Seguir un reino…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <datalist id="entidadesList"></datalist>
+      <button id="followClear" class="mini-btn" data-i18n-title="follow.clear" title="Dejar de seguir" data-i18n-aria="follow.clear" aria-label="Dejar de seguir" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </span>
+    </div>
+    <header class="nv-cab">
+      <h2 id="nvTitulo">Ficha</h2>
+      <button type="button" id="nvCerrar" class="mini-btn" data-i18n-title="nv.ocultar" title="Ocultar el panel" data-i18n-aria="nv.ocultar" aria-label="Ocultar el panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></button>
+    </header>
+
+    <div class="nv-vista" id="nvVista-ficha" role="tabpanel" aria-labelledby="nvTab-ficha" tabindex="-1">
+      <div id="nvFichaVacia" class="nv-vacio">
+        <strong data-i18n="nv.vacioTitulo">Nada seleccionado</strong>
+        <p data-i18n="nv.vacioTexto">Pulsa un país, una batalla o un acontecimiento del mapa y su ficha aparecerá aquí.</p>
+      </div>
+      <div id="nvFicha" class="hoja-cuerpo" hidden></div>
+      <button type="button" id="nvFichaCerrar" class="nv-soltar" hidden data-i18n="nv.soltar">Quitar la selección</button>
+    </div>
+
+    <div class="nv-vista" id="nvVista-anio" role="tabpanel" aria-labelledby="nvTab-anio" tabindex="-1" hidden>
+      <div id="yearPanel">
+      <div class="panel-title legend-head">
+        <span><span data-i18n="panel.thisYear">Este año</span>: <span id="ypYear"></span></span>
+        <button id="yearPanelToggle" class="mini-btn plegar" aria-expanded="true" aria-controls="yearPanelBody" data-i18n-title="ui.collapse" title="Plegar o desplegar" data-i18n-aria="ui.collapse" aria-label="Plegar o desplegar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+      <div id="yearPanelBody">
+        <div class="yp-sec" data-i18n="panel.wars">Conflictos activos</div>
+        <div id="ypWars"></div>
+        <div class="yp-sec" data-i18n="panel.facts">Datos de interés</div>
+        <div id="ypFacts"></div>
+      </div>
+    </div>
+    </div>
+
+    <div class="nv-vista" id="nvVista-entidades" role="tabpanel" aria-labelledby="nvTab-entidades" tabindex="-1" hidden>
+      <div id="legendPanel">
+      <div class="panel-title legend-head">
+        <span data-i18n="legend.title">Entidades del año</span>
+        <button id="legendToggle" class="mini-btn plegar" aria-expanded="true" aria-controls="legendList" data-i18n-title="ui.collapse" title="Plegar o desplegar" data-i18n-aria="ui.collapse" aria-label="Plegar o desplegar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+      <input type="search" id="legendFilter" data-i18n-placeholder="legend.filter" placeholder="Filtrar por nombre…" data-i18n-aria="legend.filter" aria-label="Filtrar por nombre…" autocomplete="off" spellcheck="false">
+      <div id="legendList"></div>
+    </div>
+    </div>
+
+    <div class="nv-vista" id="nvVista-capas" role="tabpanel" aria-labelledby="nvTab-capas" tabindex="-1" hidden>
+    <div id="layersPanel" role="region" data-i18n-aria="layers.title" aria-label="Capas">
+    <div class="panel-title" id="layersTitle" role="button" tabindex="0" aria-expanded="true" aria-controls="layersPanel" data-i18n="layers.title">Capas</div>
+    <label><input type="checkbox" id="lyBatallas" checked> <span data-i18n="layers.battles">Batallas</span></label>
+    <label><input type="checkbox" id="lyZonas" checked> <span data-i18n="layers.zones">Zonas de guerra</span></label>
+    <label><input type="checkbox" id="lyEventos" checked> <span data-i18n="layers.events">Eventos</span></label>
+    <label><input type="checkbox" id="lyTerritorios" checked> <span data-i18n="layers.territories">Territorios menores</span></label>
+    <label><input type="checkbox" id="lyNombres" checked> <span data-i18n="layers.names">Nombres</span></label>
+    <label class="emblema-row"><input type="checkbox" id="lyEscudos" checked>
+      <select id="emblemaSelect" data-i18n-title="layers.emblemTitle" title="Junto al nombre de cada país: su escudo o su bandera del año consultado (uno u otro)">
+        <option value="escudo" data-i18n="layers.coa">Escudos</option>
+        <option value="bandera" data-i18n="layers.flags">Banderas</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="lyRelleno" checked> <span data-i18n="layers.fill">Colores</span></label>
+    <label data-i18n-title="layers.territorialTitle" title="Al seguir un reino, resaltar también a quienes gobernaron antes su territorio sin ser el mismo Estado (p. ej. el Califato de Córdoba al seguir España)"><input type="checkbox" id="lyTerritorial"> <span data-i18n="layers.territorial">Seguir antecesores territoriales</span></label>
+    <label class="margen-row" data-i18n-title="layers.marginTitle" title="Mostrar también batallas y eventos de años cercanos al elegido">
+      <span data-i18n="layers.margin">Margen de años</span>
+      <select id="margenSelect">
+        <option value="0">±0</option>
+        <option value="1">±1</option>
+        <option value="2">±2</option>
+        <option value="5">±5</option>
+        <option value="10">±10</option>
+      </select>
+    </label>
+  </div>
+    </div>
+  </aside>
+  </main>
+
+  <script src="lib/leaflet/leaflet.js"></script>
+  <script src="lib/polygon-clipping/polygon-clipping.umd.min.js"></script>
+  <!-- lógica de la app, por secciones (ámbito global compartido; el orden importa) -->
+  <script src="js/i18n.js?v=31"></script>
+  <script src="js/nucleo.js?v=37"></script>
+  <script src="js/datos.js?v=38"></script>
+  <script src="js/fichas.js?v=44"></script>
+  <script src="js/zonas.js?v=29"></script>
+  <script src="js/capas.js?v=34"></script>
+  <script src="js/rotulos.js?v=1"></script>
+  <script src="js/mapa.js?v=37"></script>
+  <script src="js/paneles.js?v=36"></script>
+  <script src="js/tiempo.js?v=37"></script>
+  <!-- la propuesta: barra lateral y ficha en el panel (antes de arrancar el mapa) -->
+  <script src="js/disposicion.js?v=4"></script>
+  <script src="js/arranque.js?v=38"></script>
+</body>
+</html>

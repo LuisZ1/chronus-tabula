@@ -182,6 +182,8 @@ function menosMovimiento() {
 function margenesMapa(extra = 0) {
 	const m = { tl: [extra, extra], br: [extra, extra] };
 	if (window.matchMedia('(max-width: 720px)').matches) return m;
+	// nueva interfaz: los paneles ya no flotan sobre el mapa, no hay nada que esquivar
+	if (document.body.classList.contains('nv')) return m;
 	const caja = id => {
 		const e = document.getElementById(id);
 		if (!e || !e.offsetParent) return null;
