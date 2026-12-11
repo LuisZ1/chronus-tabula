@@ -3,6 +3,7 @@
 		"saltar": "Skip to content",
 		"secciones": "Sections",
 		"abrirMapa": "Open the map",
+		"enPagina": "On this page",
 		"enlaces": {
 			"inicio": "Home",
 			"fuentes": "Sources",
@@ -23,10 +24,20 @@
 			"showing": "Borders from",
 			"prev": "Previous year with data",
 			"next": "Next year with data",
-			"typeYear": "Type a year (negative = BC)",
+			"typeYear": "Type a year: 1492, -500 or 500 BC",
 			"help": "Help: how to use the map",
 			"noData": "Could not load data for this year",
-			"sliderLabel": "Map year"
+			"sliderLabel": "Map year",
+			"worldIn": "The world in",
+			"copyLink": "Copy the link to this moment",
+			"copied": "Link copied",
+			"fullscreen": "Full screen",
+			"classroom": "Classroom mode: large type and fewer panels",
+			"yearNow": "Year {a}",
+			"collapse": "Collapse or expand",
+			"skip": "Skip to the time bar",
+			"dataError": "The historical data could not be loaded: records, battles and events are missing.",
+			"retry": "Retry"
 		},
 		"year": {
 			"bc": "BC",
@@ -88,11 +99,30 @@
 			"territorialTitle": "When following a kingdom, also highlight those who ruled its territory before without being the same state (e.g. the Caliphate of Córdoba when following Spain)"
 		},
 		"legend": {
-			"title": "Entities of the year"
+			"title": "Entities of the year",
+			"filter": "Filter by name…",
+			"none": "No entity matches"
 		},
 		"follow": {
 			"placeholder": "Follow a kingdom…",
-			"clear": "Stop following"
+			"clear": "Stop following",
+			"none": "There is no kingdom called “{q}”",
+			"absent": "{n} is not on the map of {a}"
+		},
+		"era": {
+			"ancient": "Antiquity",
+			"medieval": "Middle Ages",
+			"modern": "Early modern",
+			"contemporary": "Modern"
+		},
+		"marks": {
+			"label": "Wars and events on the time bar"
+		},
+		"step": {
+			"back": "Back",
+			"forward": "Forward",
+			"year": "year",
+			"years": "years"
 		},
 		"play": {
 			"title": "Play through history",
@@ -166,7 +196,7 @@
 			"intro": "Everything on the map belongs to the year you pick. Change the year, and the borders, the names and what’s happening change with it.",
 			"fronteras": {
 				"titulo": "Borders",
-				"texto": "Each colour is a state or territory. They come from 106 historical maps; between two dates, the latest available one is shown (the bar tells you which year the borders are from)."
+				"texto": "Each colour is a state or territory. They come from <span data-cifra=\"mapas\">106</span> historical maps; between two dates, the latest available one is shown (the bar tells you which year the borders are from)."
 			},
 			"ejemploNombre": "Belgian Congo",
 			"nombres": {
@@ -246,7 +276,7 @@
 			},
 			"teclado": {
 				"titulo": "Keyboard",
-				"texto": "<kbd>←</kbd> <kbd>→</kbd> change the year; <kbd>Space</kbd> plays."
+				"texto": "<kbd>←</kbd> <kbd>→</kbd> (or <kbd>,</kbd> <kbd>.</kbd>) change the year; <kbd>Space</kbd> plays; <kbd>/</kbd> searches."
 			},
 			"movil": {
 				"titulo": "On your phone",
@@ -380,7 +410,7 @@
 				"paso3": "Under <span class=\"ui\">Coordinates</span>, press <span class=\"ui\">Pick on map</span> and click on Salamanca (≈ 40.96, −5.66).",
 				"paso4": "<span class=\"ui\">Countries</span>: <kbd>Reino de León</kbd>; a one-sentence <span class=\"ui\">Description</span> and the <span class=\"ui\">Wikipedia article</span>: <kbd>Universidad de Salamanca</kbd>.",
 				"paso5": "<span class=\"ui\">Sources</span> → <span class=\"ui\">+ Add</span>: <span class=\"ui\">Identifier</span> <code>wikipedia-es:Universidad de Salamanca</code> and <span class=\"ui\">Licence</span> <code>CC BY-SA</code>.",
-				"nota": "Saving creates <code>datos/eventos/1218-fundacion-de-la-universidad-de-salamanca.json</code>, and it appears as ⭐ on the 1218 map."
+				"nota": "Saving creates <code>datos/eventos/1218-fundacion-de-la-universidad-de-salamanca.json</code>, and it appears as <svg class=\"icono en-linea\" aria-hidden=\"true\"><use href=\"#i-estrella\"/></svg> on the 1218 map."
 			},
 			"batalla": {
 				"etiqueta": "Expand a conflict",
@@ -517,6 +547,12 @@
 			"titulo": "Bibliography and maps.",
 			"intro": "Books, articles, maps, databases and websites, each described once with its author, edition and licence, along with the map records that cite it.",
 			"filtro": "Filter by source type",
+			"indice": "Bibliography groups",
+			"buscar": "Search works",
+			"buscarPlaceholder": "Search by author or title…",
+			"resultados": "Works: {a} of {b}",
+			"ningunaBusqueda": "No work matches “{q}”.",
+			"borrarBusqueda": "Clear the search",
 			"todas": "All ({n})",
 			"traduccion": "Trans. {t}",
 			"coleccion": "series {c}",

@@ -22,7 +22,7 @@
 	};
 	const plural = tp => t(`tipos.${tp}.varios`, null, tp);
 	const nombreIdioma = l => t('idiomas.' + l, null, l);
-	const estado = { tipo: null, dato: null };
+	const estado = { tipo: null, dato: null, q: '' };
 
 	const $ = s => document.querySelector(s);
 	const esc = t =>
@@ -110,6 +110,19 @@
 		});
 	}
 
+	/* buscador de obras: con una pequeña espera para no repintar en cada tecla */
+	function montarBuscador() {
+		const inp = $('#buscaObra');
+		let espera;
+		inp.addEventListener('input', () => {
+			clearTimeout(espera);
+			espera = setTimeout(() => {
+				estado.q = inp.value;
+				pintarObras();
+			}, 150);
+		});
+	}
+
 	function referencia(o) {
 		// cita al estilo de una bibliografía: Autor. Título. Editorial (colección), año. ISBN.
 		const partes = [];
@@ -146,11 +159,22 @@
 			});
 		} else fd.hidden = true;
 
-		const lista = D.obras.filter(o => (!estado.tipo || o.tipo === estado.tipo) && (!estado.dato || o.datos.includes(estado.dato)));
+		// universo: lo que dejan pasar los filtros de tipo y de dato; la búsqueda (autor o
+		// título, sin tildes ni mayúsculas) se aplica encima
+		const universo = D.obras.filter(o => (!estado.tipo || o.tipo === estado.tipo) && (!estado.dato || o.datos.includes(estado.dato)));
+		const q = sinTildes(estado.q.trim());
+		const lista = q ? universo.filter(o => sinTildes(`${o.autor || ''} ${o.titulo || ''}`).includes(q)) : universo;
+		$('#totalObras').textContent = t('obras.resultados', { a: num(lista.length), b: num(universo.length) });
 		const grupos = TIPOS.filter(tp => lista.some(o => o.tipo === tp));
+		// índice de grupos con su recuento (enlaces de ancla a cada grupo)
+		const indice = $('#indiceGrupos');
+		indice.hidden = !grupos.length;
+		indice.innerHTML = grupos
+			.map(tp => `<a href="#grupo-${tp}">${esc(plural(tp))} <span>${num(lista.filter(o => o.tipo === tp).length)}</span></a>`)
+			.join('');
 		let html = '';
 		for (const tp of grupos) {
-			html += `<h3 class="fu-grupo"><svg class="icono" aria-hidden="true"><use href="#${ICONO[tp]}"/></svg>${esc(plural(tp))}</h3><ul class="fu-refs">`;
+			html += `<h3 class="fu-grupo" id="grupo-${tp}"><svg class="icono" aria-hidden="true"><use href="#${ICONO[tp]}"/></svg>${esc(plural(tp))}</h3><ul class="fu-refs">`;
 			for (const o of lista.filter(x => x.tipo === tp)) {
 				const usos = o.fichas.length
 					? `<details class="fu-usos"><summary>${usoTexto(o)}</summary><p>${o.fichas.map(enlaceFicha).join(' · ')}${
@@ -171,7 +195,18 @@
 			}
 			html += '</ul>';
 		}
-		$('#listaObras').innerHTML = html || `<p class="nota">${esc(t('obras.ninguna'))}</p>`;
+		$('#listaObras').innerHTML =
+			html ||
+			(q
+				? `<p class="nota">${esc(t('obras.ningunaBusqueda', { q: estado.q.trim() }))} <button type="button" class="fu-quitar" data-borrar>${esc(t('obras.borrarBusqueda'))}</button></p>`
+				: `<p class="nota">${esc(t('obras.ninguna'))}</p>`);
+		const borrar = $('#listaObras [data-borrar]');
+		if (borrar)
+			borrar.addEventListener('click', () => {
+				estado.q = $('#buscaObra').value = '';
+				pintarObras();
+				$('#buscaObra').focus();
+			});
 		marcarDestino();
 	}
 
@@ -189,9 +224,10 @@
 		const id = decodeURIComponent(location.hash.slice(1));
 		if (!id) return;
 		let el = document.getElementById(id);
-		if (!el && D.obras.some(o => o.id === id) && (estado.tipo || estado.dato)) {
-			// la obra está oculta por un filtro: se quitan los filtros para enseñarla
+		if (!el && D.obras.some(o => o.id === id) && (estado.tipo || estado.dato || estado.q)) {
+			// la obra está oculta por un filtro o la búsqueda: se quitan para enseñarla
 			estado.tipo = estado.dato = null;
+			estado.q = $('#buscaObra').value = '';
 			pintarObras();
 			return;
 		}
@@ -316,6 +352,7 @@
 			return;
 		}
 		pintarTodo();
+		montarBuscador();
 		window.addEventListener('hashchange', () => {
 			for (const el of document.querySelectorAll('.fu-ref.destino')) el.classList.remove('destino');
 			marcarDestino();

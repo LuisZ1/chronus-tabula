@@ -3,6 +3,7 @@
 		"saltar": "Ir al contenido",
 		"secciones": "Secciones",
 		"abrirMapa": "Abrir el mapa",
+		"enPagina": "En esta página",
 		"enlaces": {
 			"inicio": "Inicio",
 			"fuentes": "Fuentes",
@@ -23,10 +24,20 @@
 			"showing": "Fronteras de",
 			"prev": "Año anterior con datos",
 			"next": "Año siguiente con datos",
-			"typeYear": "Escribe un año (negativo = a. C.)",
+			"typeYear": "Escribe un año: 1492, -500 o 500 a. C.",
 			"help": "Ayuda: cómo se usa el mapa",
 			"noData": "No se pudieron cargar los datos de este año",
-			"sliderLabel": "Año del mapa"
+			"sliderLabel": "Año del mapa",
+			"worldIn": "El mundo en",
+			"copyLink": "Copiar el enlace a este momento",
+			"copied": "Enlace copiado",
+			"fullscreen": "Pantalla completa",
+			"classroom": "Modo aula: letra grande y menos paneles",
+			"yearNow": "Año {a}",
+			"collapse": "Plegar o desplegar",
+			"skip": "Saltar a la barra de tiempo",
+			"dataError": "No se han podido cargar los datos históricos: faltan fichas, batallas y acontecimientos.",
+			"retry": "Reintentar"
 		},
 		"year": {
 			"bc": "a. C.",
@@ -88,11 +99,30 @@
 			"territorialTitle": "Al seguir un reino, resaltar también a quienes gobernaron antes su territorio sin ser el mismo Estado (p. ej. el Califato de Córdoba al seguir España)"
 		},
 		"legend": {
-			"title": "Entidades del año"
+			"title": "Entidades del año",
+			"filter": "Filtrar por nombre…",
+			"none": "Ninguna entidad coincide"
 		},
 		"follow": {
 			"placeholder": "Seguir un reino…",
-			"clear": "Dejar de seguir"
+			"clear": "Dejar de seguir",
+			"none": "No hay ningún reino llamado «{q}»",
+			"absent": "{n} no aparece en el mapa de {a}"
+		},
+		"era": {
+			"ancient": "Antigüedad",
+			"medieval": "Edad Media",
+			"modern": "Moderna",
+			"contemporary": "Contemporánea"
+		},
+		"marks": {
+			"label": "Guerras y acontecimientos en la barra de tiempo"
+		},
+		"step": {
+			"back": "Retroceder",
+			"forward": "Avanzar",
+			"year": "año",
+			"years": "años"
 		},
 		"play": {
 			"title": "Reproducir la historia",
@@ -166,7 +196,7 @@
 			"intro": "Todo lo que aparece en el mapa corresponde al año elegido. Si cambias el año, cambian las fronteras, los nombres y lo que está pasando.",
 			"fronteras": {
 				"titulo": "Fronteras",
-				"texto": "Cada color es un estado o territorio. Proceden de 106 mapas históricos; entre dos fechas se muestra el último disponible (la barra indica de qué año son las fronteras)."
+				"texto": "Cada color es un estado o territorio. Proceden de <span data-cifra=\"mapas\">106</span> mapas históricos; entre dos fechas se muestra el último disponible (la barra indica de qué año son las fronteras)."
 			},
 			"ejemploNombre": "Congo Belga",
 			"nombres": {
@@ -246,7 +276,7 @@
 			},
 			"teclado": {
 				"titulo": "Teclado",
-				"texto": "<kbd>←</kbd> <kbd>→</kbd> cambian el año; <kbd>Espacio</kbd> reproduce."
+				"texto": "<kbd>←</kbd> <kbd>→</kbd> (o <kbd>,</kbd> <kbd>.</kbd>) cambian el año; <kbd>Espacio</kbd> reproduce; <kbd>/</kbd> busca."
 			},
 			"movil": {
 				"titulo": "En el móvil",
@@ -380,7 +410,7 @@
 				"paso3": "En <span class=\"ui\">Coordenadas</span>, <span class=\"ui\">Elegir en el mapa</span> y pincha sobre Salamanca (≈ 40,96, −5,66).",
 				"paso4": "<span class=\"ui\">Países</span>: <kbd>Reino de León</kbd>; una <span class=\"ui\">Descripción</span> de una frase y el <span class=\"ui\">Artículo de Wikipedia</span>: <kbd>Universidad de Salamanca</kbd>.",
 				"paso5": "<span class=\"ui\">Fuentes</span> → <span class=\"ui\">+ Añadir</span>: <span class=\"ui\">Identificador</span> <code>wikipedia-es:Universidad de Salamanca</code> y <span class=\"ui\">Licencia</span> <code>CC BY-SA</code>.",
-				"nota": "Al guardar se crea <code>datos/eventos/1218-fundacion-de-la-universidad-de-salamanca.json</code> y aparece como ⭐ en el mapa de 1218."
+				"nota": "Al guardar se crea <code>datos/eventos/1218-fundacion-de-la-universidad-de-salamanca.json</code> y aparece como <svg aria-hidden=\"true\" class=\"icono en-linea\"><use href=\"#i-estrella\"></use></svg> en el mapa de 1218."
 			},
 			"batalla": {
 				"etiqueta": "Ampliar un conflicto",
@@ -517,6 +547,12 @@
 			"titulo": "Bibliografía y mapas.",
 			"intro": "Libros, artículos, mapas, bases de datos y webs, cada uno descrito una vez con su autor, su edición y su licencia, y las fichas del mapa que lo citan.",
 			"filtro": "Filtrar por tipo de fuente",
+			"indice": "Grupos de la bibliografía",
+			"buscar": "Buscar obras",
+			"buscarPlaceholder": "Buscar por autor o título…",
+			"resultados": "Obras: {a} de {b}",
+			"ningunaBusqueda": "Ninguna obra coincide con «{q}».",
+			"borrarBusqueda": "Borrar la búsqueda",
 			"todas": "Todas ({n})",
 			"traduccion": "Trad. de {t}",
 			"coleccion": "col. {c}",

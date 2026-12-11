@@ -164,6 +164,36 @@ function setupNavigator() {
 		applyView();
 	});
 	navRender();
+	pintarEpocas();
+	window.addEventListener('resize', pintarEpocas);
+}
+
+/* fondo del navegador: las cuatro épocas en su sitio real de la escala (lineal),
+   con su tinta (css/marca.css) y su nombre donde cabe; encima, una rayita por
+   cada mapa de fronteras disponible (dónde cambia de verdad el dibujo) */
+const EPOCAS = [
+	{ clave: 'era.ancient', desde: RANGO_MIN, color: 'var(--antigua)' },
+	{ clave: 'era.medieval', desde: 476, color: 'var(--media)' },
+	{ clave: 'era.modern', desde: 1492, color: 'var(--moderna)' },
+	{ clave: 'era.contemporary', desde: 1789, color: 'var(--contemp)' }
+];
+function pintarEpocas() {
+	const caja = document.querySelector('#navBar .nav-eras');
+	if (!caja) return;
+	const pct = y => ((y - RANGO_MIN) / RANGO_SPAN) * 100;
+	const ancho = caja.getBoundingClientRect().width || 0;
+	let html = '';
+	EPOCAS.forEach((e, i) => {
+		const fin = i + 1 < EPOCAS.length ? EPOCAS[i + 1].desde : MAX_YEAR;
+		const w = pct(fin) - pct(e.desde);
+		const nombre = i18n.t(e.clave);
+		// el nombre solo se escribe si cabe entero (unos 7,5 px por letra)
+		const cabe = (ancho * w) / 100 > nombre.length * 7.5 + 12;
+		html += `<span class="nav-era" style="left:${pct(e.desde)}%;width:${w}%;background:${e.color}" title="${escHtml(nombre)}">${cabe ? escHtml(nombre) : ''}</span>`;
+	});
+	for (const y of state.years || [])
+		if (y >= RANGO_MIN && y <= LAST_MAP_YEAR) html += `<i class="nav-mapa" style="left:${pct(y)}%"></i>`;
+	caja.innerHTML = html;
 }
 
 function yearToPos(y) {
@@ -302,12 +332,14 @@ function buildTimeMarks() {
 		}
 		for (const gr of groups) {
 			const el = document.createElement('span');
-			el.tabIndex = 0;
+			el.tabIndex = -1; // una sola parada de Tab para todas (se fija al final); entre ellas, flechas
+			el.setAttribute('role', 'button');
 			const war = lane.top === 1;
 			if (gr.list.length > 1) {
 				el.className =
 					'tmark tm-cluster ' + (war ? 'tmc-war' : 'tmc-event') + (mob ? ' tm-mob' : '');
-				el.textContent = mob ? (war ? '⚔️' : '⭐') + gr.list.length : gr.list.length;
+				if (mob) el.innerHTML = icono(war ? 'espadas' : 'estrella') + gr.list.length;
+				else el.textContent = gr.list.length;
 				el.style.top = (mob ? (war ? 0 : 20) : lane.top - 2) + 'px';
 				el.title = gr.list.slice(0, 8).map(fmt).join('\n') + (gr.list.length > 8 ? '\n…' : '');
 			} else {
@@ -315,15 +347,17 @@ function buildTimeMarks() {
 				if (mob) {
 					// en móvil, también las marcas sueltas son pastillas tocables
 					el.className = 'tmark tm-cluster tm-mob ' + (war ? 'tmc-war' : 'tmc-event');
-					el.textContent = war ? '⚔️' : it.inv ? '💡' : '⭐';
+					el.innerHTML = icono(war ? 'espadas' : it.inv ? 'bombilla' : 'estrella');
 					el.style.top = (war ? 0 : 20) + 'px';
 				} else {
 					el.className = 'tmark ' + (it.tipo === 'war' ? 'tm-war' : 'tm-event');
-					if (it.tipo === 'event') el.textContent = it.inv ? '💡' : '★';
+					if (it.tipo === 'event') el.innerHTML = icono(it.inv ? 'bombilla' : 'estrella');
 					el.style.top = lane.top + 'px';
 				}
 				el.title = fmt(it);
 			}
+			el.setAttribute('aria-label', el.title.replace(/\n/g, '; '));
+			el.dataset.p = gr.p;
 			el.style.left = gr.p + '%';
 			el.addEventListener('click', ev => {
 				ev.stopPropagation();
@@ -337,7 +371,7 @@ function buildTimeMarks() {
 				markPop.innerHTML = gr.list
 					.map(
 						(it, i) =>
-							`<div class="mp-row" data-i="${i}"><span>${it.tipo === 'war' ? '⚔️' : it.inv ? '💡' : '⭐'}</span><span class="mp-n">${escHtml(it.n)}</span><span class="mp-y">${i18n.formatYear(it.y)}${it.y2 ? '–' + i18n.formatYear(it.y2) : ''}</span></div>`
+							`<div class="mp-row" data-i="${i}" role="button" tabindex="0"><span class="mp-ico ${it.tipo === 'war' ? 'war' : 'ev'}">${icono(it.tipo === 'war' ? 'espadas' : it.inv ? 'bombilla' : 'estrella')}</span><span class="mp-n">${escHtml(it.n)}</span><span class="mp-y">${i18n.formatYear(it.y)}${it.y2 ? '–' + i18n.formatYear(it.y2) : ''}</span></div>`
 					)
 					.join('');
 				markPop.style.left = Math.min(Math.max(gr.p, 4), 78) + '%';
@@ -346,10 +380,58 @@ function buildTimeMarks() {
 					const r = e2.target.closest('.mp-row');
 					if (r) markAction(gr.list[+r.dataset.i]);
 				});
+				// con teclado: el foco entra en la lista; ↑ ↓ recorren, Intro elige, Escape vuelve a la marca
+				markPop.addEventListener('keydown', e2 => {
+					const filas = [...markPop.querySelectorAll('.mp-row')];
+					const i = filas.indexOf(document.activeElement);
+					if (e2.key === 'ArrowDown' || e2.key === 'ArrowUp') {
+						e2.preventDefault();
+						filas[(i + (e2.key === 'ArrowDown' ? 1 : -1) + filas.length) % filas.length].focus();
+					} else if (e2.key === 'Enter' || e2.key === ' ') {
+						e2.preventDefault();
+						if (i >= 0) markAction(gr.list[+filas[i].dataset.i]);
+					} else if (e2.key === 'Escape') {
+						e2.preventDefault();
+						e2.stopPropagation();
+						closeMarkPop();
+						el.focus();
+					}
+				});
+				if (ev.detail === 0) markPop.querySelector('.mp-row').focus(); // abierto con teclado
 			});
 			box.appendChild(el);
 		}
 	}
+
+	// teclado: las marcas son un solo grupo. Tab llega a la primera; ← → pasan
+	// de una a otra en orden de fecha e Intro o Espacio la abren
+	const marcas = [...box.querySelectorAll('.tmark')].sort((a, b) => a.dataset.p - b.dataset.p);
+	if (marcas.length) marcas[0].tabIndex = 0;
+	if (!box.dataset.teclado) {
+		box.dataset.teclado = '1';
+		box.setAttribute('role', 'group');
+		box.addEventListener('keydown', ev => {
+			const m = ev.target.closest('.tmark');
+			if (!m) return;
+			const todas = [...box.querySelectorAll('.tmark')].sort((a, b) => a.dataset.p - b.dataset.p);
+			const i = todas.indexOf(m);
+			let d = null;
+			if (ev.key === 'ArrowRight') d = todas[Math.min(todas.length - 1, i + 1)];
+			else if (ev.key === 'ArrowLeft') d = todas[Math.max(0, i - 1)];
+			else if (ev.key === 'Home') d = todas[0];
+			else if (ev.key === 'End') d = todas[todas.length - 1];
+			else if (ev.key === 'Enter' || ev.key === ' ') {
+				ev.preventDefault();
+				m.click();
+				return;
+			} else return;
+			ev.preventDefault(); // la flecha no cambia además el año
+			todas.forEach(x => (x.tabIndex = -1));
+			d.tabIndex = 0;
+			d.focus();
+		});
+	}
+	box.setAttribute('aria-label', i18n.t('marks.label'));
 
 	updateEdgeLabels();
 }
@@ -373,17 +455,21 @@ function pasoFlechas() {
 }
 function actualizarPasoFlechas() {
 	const paso = pasoFlechas();
-	const en = i18n.lang === 'en';
-	const unidad = en ? (paso === 1 ? ' year' : ' years') : paso === 1 ? ' año' : ' años';
+	const unidad = ' ' + i18n.t(paso === 1 ? 'step.year' : 'step.years');
 	const prev = document.getElementById('prevYear'),
 		next = document.getElementById('nextYear');
-	if (prev) prev.title = (en ? 'Back ' : 'Retroceder ') + paso + unidad;
-	if (next) next.title = (en ? 'Forward ' : 'Avanzar ') + paso + unidad;
+	const rotular = (b, clave) => {
+		if (!b) return;
+		b.title = i18n.t(clave) + ' ' + paso + unidad;
+		b.setAttribute('aria-label', b.title);
+	};
+	rotular(prev, 'step.back');
+	rotular(next, 'step.forward');
 	// en móvil el tooltip no se ve al tocar: mostramos el salto en un texto fijo
 	const info = document.getElementById('pasoInfo');
 	if (info)
 		info.innerHTML =
-			'<span class="pi-a">◀</span> ±' + paso + unidad + ' <span class="pi-a">▶</span>';
+			`<span class="pi-a">${icono('atras')}</span> ±${paso}${unidad} <span class="pi-a">${icono('adelante')}</span>`;
 }
 
 /* ---------- petición de año (barra, input, play, hash) ---------- */
@@ -394,7 +480,16 @@ let yearDebounce;
    Todo pasa por aquí (casilla, deslizador, flechas, reproducción, URL), así que
    1492.5 se normaliza igual en la interfaz, en el enlace y al recargar */
 function normalizarAnio(v) {
-	const n = typeof v === 'string' ? (v.trim() === '' ? NaN : Number(v)) : Number(v);
+	let n;
+	if (typeof v === 'string') {
+		// admite «-500», «500 a. C.», «500 ac», «500 BC» y «1492 d. C.»
+		const m = v.trim().match(/^([-−]?\d+(?:[.,]\d+)?)\s*(a\.?\s*(?:de\s*)?c\.?|b\.?\s*c\.?(?:\s*e\.?)?|d\.?\s*c\.?|a\.?\s*d\.?|c\.?\s*e\.?)?$/i);
+		if (!m) n = NaN;
+		else {
+			n = Number(m[1].replace('−', '-').replace(',', '.'));
+			if (m[2] && /^[ab]/i.test(m[2]) && !/^a\.?\s*d/i.test(m[2])) n = -Math.abs(n);
+		}
+	} else n = Number(v);
 	if (!Number.isFinite(n)) return null;
 	return Math.max(RANGO_MIN, Math.min(MAX_YEAR, Math.round(n)));
 }
@@ -429,6 +524,8 @@ function requestYear(y, opts = {}) {
 	input.value = y;
 	slider.value = curYearToPos(y);
 	slider.setAttribute('aria-valuetext', i18n.formatYear(y));
+	const cartela = document.getElementById('cartelaNum');
+	if (cartela) cartela.textContent = i18n.formatYear(y);
 	updateShownLabel(nearestYear(y));
 	clearTimeout(yearDebounce);
 	// solo el arrastre del deslizador espera 250 ms (dispara input sin parar);
@@ -442,6 +539,9 @@ function requestYear(y, opts = {}) {
 			updateWarZones();
 			updateYearPanel();
 			writeHash();
+			// anuncio para lectores de pantalla (al reproducir no: sería un goteo continuo)
+			const anuncio = document.getElementById('anuncioAnio');
+			if (anuncio && !state.playTimer) anuncio.textContent = i18n.t('ui.yearNow').replace('{a}', i18n.formatYear(y));
 		},
 		opts.fromSlider ? 250 : 0
 	);
@@ -453,14 +553,26 @@ function stopPlay() {
 	if (state.playTimer) {
 		clearInterval(state.playTimer);
 		state.playTimer = null;
-		document.getElementById('playBtn').textContent = '▶';
+		const pb = document.getElementById('playBtn');
+		pb.innerHTML = icono('play');
+		pb.setAttribute('aria-pressed', 'false');
 	}
 }
 
 function startPlay() {
 	stopPlay();
 	const speed = +document.getElementById('speedSelect').value;
-	document.getElementById('playBtn').textContent = '⏸';
+	const pb = document.getElementById('playBtn');
+	pb.innerHTML = icono('pausa');
+	pb.setAttribute('aria-pressed', 'true');
+	// pulsar «reproducir» estando ya en el último año empieza de nuevo desde el
+	// principio del tramo que enseña la barra (antes no hacía nada)
+	const ult = state.years[state.years.length - 1];
+	if (state.requestedYear >= ult) {
+		const desde = isMobile() ? RANGO_MIN : viewLo;
+		const y0 = state.years.find(y => y >= desde && y < ult);
+		if (y0 != null) requestYear(y0, { fromPlay: true });
+	}
 	const step = () => {
 		const i = state.years.indexOf(nearestYear(state.requestedYear));
 		if (i < 0 || i >= state.years.length - 1) {
@@ -487,6 +599,12 @@ function setupControls() {
 		slider.addEventListener(ev, hideSliderBubble)
 	);
 	input.addEventListener('change', () => requestYear(input.value));
+	// ↑ ↓ en la casilla: un año arriba o abajo (como hacía el campo numérico)
+	input.addEventListener('keydown', ev => {
+		if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+		ev.preventDefault();
+		requestYear(state.requestedYear + (ev.key === 'ArrowUp' ? 1 : -1));
+	});
 
 	// atajos anunciados en la ayuda: ← → cambian el año y Espacio reproduce o
 	// pausa, salvo cuando el foco está en un campo, un control o el propio mapa
@@ -494,13 +612,28 @@ function setupControls() {
 	document.addEventListener('keydown', ev => {
 		if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
 		const t = ev.target;
-		if (t && t.closest && t.closest('input, textarea, select, button, a, summary, [contenteditable], [role="button"], .leaflet-container'))
+		const en = sel => !!(t && t.closest && t.closest(sel));
+		// Escape cierra la ventanita de marcas esté donde esté el foco
+		if (ev.key === 'Escape' && markPop) {
+			closeMarkPop();
 			return;
+		}
+		// escribiendo (buscador, casilla del año, desplegables): las teclas son del campo
+		if (en('input, textarea, select, [contenteditable]')) return;
 		const hoja = document.getElementById('hojaFicha');
 		if (hoja && !hoja.hidden) return;
-		if (ev.key === 'ArrowLeft') document.getElementById('prevYear').click();
-		else if (ev.key === 'ArrowRight') document.getElementById('nextYear').click();
-		else if (ev.key === ' ' || ev.key === 'Spacebar') document.getElementById('playBtn').click();
+		const prev = () => document.getElementById('prevYear').click();
+		const next = () => document.getElementById('nextYear').click();
+		// , y . (y RePág / AvPág) cambian el año siempre, también con el foco en el mapa
+		if (ev.key === ',' || ev.key === 'PageUp') prev();
+		else if (ev.key === '.' || ev.key === 'PageDown') next();
+		else if (ev.key === '/') document.getElementById('followInput').focus();
+		// ← →: en el mapa lo desplazan (Leaflet); en el resto cambian el año
+		else if (ev.key === 'ArrowLeft' && !en('.leaflet-container, [role="listbox"]')) prev();
+		else if (ev.key === 'ArrowRight' && !en('.leaflet-container, [role="listbox"]')) next();
+		// Espacio: en un botón o enlace lo activa; en el resto reproduce o pausa
+		else if ((ev.key === ' ' || ev.key === 'Spacebar') && !en('button, a, summary, [role="button"], [role="option"]'))
+			document.getElementById('playBtn').click();
 		else return;
 		ev.preventDefault(); // Espacio no desplaza la página
 	});
@@ -542,10 +675,12 @@ function setupControls() {
 			if (typeof updateWarZones === 'function') updateWarZones();
 			document.getElementById('followInput').value = state.follow ? nombreFicha(state.follow) || state.follow.id : '';
 			updateShownLabel(state.shownYear);
+			document.getElementById('cartelaNum').textContent = i18n.formatYear(state.requestedYear);
 			refreshLayersControl();
 			updateLegend();
 			buildTimeMarks();
 			updateEdgeLabels();
+			pintarEpocas();
 			actualizarPasoFlechas();
 			updateYearPanel();
 		});
@@ -580,11 +715,79 @@ function setupControls() {
 			return;
 		}
 		const pais = buscarPais(v);
-		if (pais) setFollow(pais);
+		if (!pais) {
+			alertBox(i18n.t('follow.none').replace('{q}', followInput.value.trim()), false);
+			return;
+		}
+		setFollow(pais);
+		// la cámara va a lo que se sigue; si ese año no existe en el mapa, se dice
+		const b = L.latLngBounds([]);
+		if (state.layer)
+			state.layer.eachLayer(l => {
+				if (l.feature && isFollowed(l.feature.properties) && l.getBounds) b.extend(l.getBounds());
+			});
+		if (b.isValid()) encuadrar(b, { maxZoom: 6, padding: [30, 30] });
+		else
+			alertBox(
+				i18n.t('follow.absent').replace('{n}', nombreFicha(pais) || pais.id).replace('{a}', i18n.formatYear(state.requestedYear)),
+				false
+			);
 	});
 	document.getElementById('followClear').addEventListener('click', () => setFollow(null));
 
 	setupNavigator();
+
+	// copiar el enlace al momento que se ve (año, posición, zoom y reino seguido)
+	const copyBtn = document.getElementById('copyBtn');
+	copyBtn.addEventListener('click', async () => {
+		writeHash();
+		const url = location.href;
+		try {
+			await navigator.clipboard.writeText(url);
+		} catch (e) {
+			// sin permiso de portapapeles (http, navegador antiguo): campo temporal
+			const ta = document.createElement('textarea');
+			ta.value = url;
+			document.body.appendChild(ta);
+			ta.select();
+			try {
+				document.execCommand('copy');
+			} catch (e2) {}
+			ta.remove();
+		}
+		copyBtn.classList.add('hecho');
+		copyBtn.title = i18n.t('ui.copied');
+		document.getElementById('anuncioAnio').textContent = i18n.t('ui.copied');
+		clearTimeout(copyBtn._t);
+		copyBtn._t = setTimeout(() => {
+			copyBtn.classList.remove('hecho');
+			copyBtn.title = i18n.t('ui.copyLink');
+		}, 1800);
+	});
+
+	// pantalla completa (proyector): si el navegador no la ofrece, el botón no aparece
+	const fullBtn = document.getElementById('fullBtn');
+	if (!document.documentElement.requestFullscreen) fullBtn.hidden = true;
+	else
+		fullBtn.addEventListener('click', () => {
+			if (document.fullscreenElement) document.exitFullscreen();
+			else document.documentElement.requestFullscreen().catch(() => {});
+		});
+
+	// modo aula: interfaz más grande y sin los paneles secundarios; se recuerda
+	const aulaBtn = document.getElementById('aulaBtn');
+	const ponerAula = on => {
+		document.body.classList.toggle('aula', on);
+		aulaBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+		try {
+			localStorage.setItem('mapamundi.aula', on ? '1' : '0');
+		} catch (e) {}
+		if (map) setTimeout(() => map.invalidateSize(), 0);
+	};
+	aulaBtn.addEventListener('click', () => ponerAula(!document.body.classList.contains('aula')));
+	try {
+		if (localStorage.getItem('mapamundi.aula') === '1') ponerAula(true);
+	} catch (e) {}
 
 	map.on('moveend zoomend', () => {
 		updateLabels();

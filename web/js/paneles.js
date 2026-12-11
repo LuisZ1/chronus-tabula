@@ -9,17 +9,21 @@ function updateLegend() {
 	if (!list) return;
 	const rows = [];
 	const max = 60;
-	for (let i = 0; i < state.legendData.length && i < max; i++) {
+	// con filtro se busca entre todas las entidades del año, no solo las 60 mayores
+	const campo = document.getElementById('legendFilter');
+	const q = campo ? normTxt(campo.value).trim() : '';
+	for (let i = 0; i < state.legendData.length && rows.length < max; i++) {
 		const e = state.legendData[i];
 		const km2 = e.area * DEG2_TO_KM2;
-		if (km2 < 1000) break;
+		if (km2 < 1000 && !q) break;
 		// nombre por época (RD del Congo…); la leyenda sí admite nombres históricos
 		const display = nombreVisible(e.key, state.shownYear, true);
+		if (q && !normTxt(display).includes(q) && !normTxt(e.key).includes(q)) continue;
 		rows.push(
 			`<div class="legend-row" data-i="${i}" role="button" tabindex="0"><span class="chip" style="background:${colorFor(e.key)}"></span><span class="lname" title="${escHtml(e.key)}">${escHtml(display)}</span><span class="larea">${fmtKm2(km2)}</span></div>`
 		);
 	}
-	list.innerHTML = rows.join('');
+	list.innerHTML = rows.join('') || `<div class="yp-empty">${escHtml(i18n.t('legend.none'))}</div>`;
 }
 
 function setupLegend() {
@@ -31,7 +35,7 @@ function setupLegend() {
 	} catch (e) {}
 	const apply = () => {
 		panel.classList.toggle('collapsed', collapsed);
-		btn.textContent = collapsed ? '▸' : '▾';
+		btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
 	};
 	apply();
 	btn.addEventListener('click', () => {
@@ -41,7 +45,28 @@ function setupLegend() {
 		} catch (e) {}
 		apply();
 	});
+	const filtro = document.getElementById('legendFilter');
+	if (filtro) filtro.addEventListener('input', updateLegend);
 	activarConTeclado(document.getElementById('legendList'), '.legend-row');
+	// al pasar por una fila (o enfocarla) se perfila su territorio en el mapa
+	const lista = document.getElementById('legendList');
+	let filaViva = null;
+	const marcar = fila => {
+		if (fila === filaViva) return;
+		if (filaViva) {
+			const a = state.legendData[+filaViva.dataset.i];
+			if (a) resaltarPorNombre(a.key, false);
+		}
+		filaViva = fila;
+		if (fila) {
+			const e = state.legendData[+fila.dataset.i];
+			if (e) resaltarPorNombre(e.key, true);
+		}
+	};
+	lista.addEventListener('mouseover', ev => marcar(ev.target.closest('.legend-row')));
+	lista.addEventListener('mouseleave', () => marcar(null));
+	lista.addEventListener('focusin', ev => marcar(ev.target.closest('.legend-row')));
+	lista.addEventListener('focusout', () => marcar(null));
 	document.getElementById('legendList').addEventListener('click', ev => {
 		const row = ev.target.closest('.legend-row');
 		if (!row) return;
@@ -114,7 +139,7 @@ function updateYearPanel() {
 		? wars
 				.map(
 					c =>
-						`<div class="yp-row" data-war="${escHtml(c.id)}" role="button" tabindex="0"><span class="yp-ico">⚔️</span><span class="yp-name">${escHtml(nombreTxt(c))}</span><span class="yp-years">${i18n.formatYear(c.inicio)}–${i18n.formatYear(c.fin)}</span></div>`
+						`<div class="yp-row" data-war="${escHtml(c.id)}" role="button" tabindex="0"><span class="yp-ico">${icono('espadas')}</span><span class="yp-name">${escHtml(nombreTxt(c))}</span><span class="yp-years">${i18n.formatYear(c.inicio)}–${i18n.formatYear(c.fin)}</span></div>`
 				)
 				.join('')
 		: `<div class="yp-empty">${i18n.t('panel.none')}</div>`;
@@ -128,7 +153,7 @@ function updateYearPanel() {
 		? facts
 				.map(
 					(ev, i) =>
-						`<div class="yp-row" data-fact="${i}" role="button" tabindex="0"><span class="yp-ico">${ev.categoria === 'invento' ? '💡' : '⭐'}</span><span class="yp-name">${escHtml(nombreTxt(ev))}</span><span class="yp-years">${i18n.formatYear(ev.anio)}</span></div>`
+						`<div class="yp-row" data-fact="${i}" role="button" tabindex="0"><span class="yp-ico ev">${icono(ev.categoria === 'invento' ? 'bombilla' : 'estrella')}</span><span class="yp-name">${escHtml(nombreTxt(ev))}</span><span class="yp-years">${i18n.formatYear(ev.anio)}</span></div>`
 				)
 				.join('')
 		: `<div class="yp-empty">${i18n.t('panel.none')}</div>`;
@@ -144,7 +169,7 @@ function setupYearPanel() {
 	} catch (e) {}
 	const apply = () => {
 		panel.classList.toggle('collapsed', collapsed);
-		btn.textContent = collapsed ? '▸' : '▾';
+		btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
 	};
 	apply();
 	btn.addEventListener('click', () => {

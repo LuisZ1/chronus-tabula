@@ -35,7 +35,20 @@ async function loadHistoria() {
 	} catch (e) {
 		console.warn('No se pudo cargar data/historia.json', e);
 		historia = { paises: [], conflictos: [], eventos: [], territorios: [] };
+		avisoDatosCaidos();
 	}
+}
+
+/* sin historia.json el mapa se dibuja, pero sin fichas, batallas ni panel del año:
+   se dice claramente (antes parecía que «no había nada registrado») y se ofrece reintentar */
+function avisoDatosCaidos() {
+	if (document.getElementById('errorDatos')) return;
+	const d = document.createElement('div');
+	d.id = 'errorDatos';
+	d.setAttribute('role', 'alert');
+	d.innerHTML = `<span class="aviso-mapa">${icono('aviso')} ${escHtml(i18n.t('ui.dataError'))}</span> <button type="button">${escHtml(i18n.t('ui.retry'))}</button>`;
+	d.querySelector('button').addEventListener('click', () => location.reload());
+	document.body.appendChild(d);
 }
 
 function paisFor(props) {

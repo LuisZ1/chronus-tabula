@@ -63,7 +63,7 @@ body {
 	padding: 0;
 	border: 1px solid var(--linea, #ccc);
 	border-radius: var(--r-control, 10px);
-	background: #fff;
+	background: var(--papel);
 	cursor: pointer;
 	touch-action: manipulation;
 	transition: transform 160ms var(--ease-out);
@@ -83,9 +83,9 @@ body {
 	margin: 0;
 	padding: 4px;
 	list-style: none;
-	background: #fff; /* opaco: debajo pasan el buscador y los paneles */
+	background: var(--papel); /* opaco: debajo pasan el buscador y los paneles */
 	border: 1px solid var(--linea-suave, rgba(0, 0, 0, 0.08));
-	border-radius: 12px;
+	border-radius: var(--r-panel);
 	box-shadow: var(--sombra-panel);
 	transform-origin: top center; /* crece desde el botón */
 	transition:
@@ -106,7 +106,7 @@ body {
 	place-items: center;
 	width: 40px;
 	height: 36px;
-	border-radius: 8px;
+	border-radius: var(--r-panel);
 	cursor: pointer;
 	touch-action: manipulation;
 	-webkit-user-select: none;
@@ -137,7 +137,7 @@ body {
 	flex: 0 0 28px;
 	border: 1px solid #b7c4d1;
 	border-radius: 50%;
-	background: #fff;
+	background: var(--papel);
 	color: var(--tinta);
 	font-size: 15px;
 	font-weight: 700;
@@ -226,7 +226,7 @@ select,
 	border-radius: var(--r-pill);
 	box-shadow: var(--sombra-panel);
 	font-size: 14px;
-	color: #333;
+	color: var(--tinta);
 	transition:
 		opacity 150ms var(--ease-out) 200ms,
 		visibility 0s linear 200ms;
@@ -240,7 +240,7 @@ select,
 	width: 16px;
 	height: 16px;
 	border: 3px solid #ddd;
-	border-top-color: #3498db;
+	border-top-color: var(--oceano);
 	border-radius: 50%;
 	animation: spin 0.8s linear infinite;
 }
@@ -277,7 +277,7 @@ select,
 	justify-content: space-between;
 	margin-top: 2px;
 	font-size: 12px;
-	color: #666;
+	color: var(--tinta-2);
 }
 #showingLabel {
 	font-size: 14px;
@@ -313,14 +313,14 @@ select,
 #yearInput {
 	width: 84px;
 	padding: 4px 6px;
-	border: 1px solid #ccc;
+	border: 1px solid var(--linea);
 	border-radius: 6px;
 	font-size: 14px;
 	text-align: center;
 }
 .step-btn {
-	border: 1px solid #ccc;
-	background: #fff;
+	border: 1px solid var(--linea);
+	background: var(--papel);
 	border-radius: 6px;
 	width: 30px;
 	height: 30px;
@@ -371,7 +371,7 @@ select,
 	vertical-align: top;
 }
 .territory-popup td:first-child {
-	color: #777;
+	color: var(--tinta-2);
 	white-space: nowrap;
 }
 .territory-popup a {
@@ -384,7 +384,7 @@ select,
 	height: 22px;
 	margin: 2px 40px 0;
 	border: 1px solid var(--line, #ddd8cd);
-	border-radius: 7px;
+	border-radius: var(--r-panel);
 	overflow: hidden;
 	background: #ece7dc;
 	touch-action: none;
@@ -394,14 +394,38 @@ select,
 #navBar .nav-eras {
 	position: absolute;
 	inset: 0;
-	opacity: 0.4;
-	background: linear-gradient(
-		90deg,
-		#cbb78f 0 20%,
-		#a8c0a0 20% 40%,
-		#9db6cf 40% 78%,
-		#c9a3b4 78% 100%
-	);
+}
+/* épocas: cada una con su tinta y su nombre (js/tiempo.js: pintarEpocas) */
+#navBar .nav-era {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	border-left: 1px solid var(--tinta);
+	opacity: 0.75;
+	color: var(--tinta);
+	font: 800 12px/1 var(--font);
+	font-stretch: var(--estrecha, 62%);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+	pointer-events: none;
+}
+#navBar .nav-era:first-child {
+	border-left: 0;
+}
+/* rayita por cada mapa de fronteras disponible */
+#navBar .nav-mapa {
+	position: absolute;
+	top: 0;
+	width: 1px;
+	height: 4px;
+	background: var(--tinta);
+	opacity: 0.55;
+	pointer-events: none;
 }
 #navBar .nav-win {
 	position: absolute;
@@ -440,7 +464,7 @@ select,
 	transform: translate(-50%, -50%);
 	width: 2px;
 	height: 10px;
-	background: #fff;
+	background: var(--papel);
 	border-radius: 1px;
 }
 @media (max-width: 720px) {
@@ -459,7 +483,7 @@ select,
 	font:
 		700 19px/1 var(--font);
 	padding: 8px 12px;
-	border-radius: 10px;
+	border-radius: var(--r-panel);
 	pointer-events: none;
 	z-index: 1002;
 	white-space: nowrap;
@@ -479,12 +503,20 @@ select,
 	cursor: pointer;
 	user-select: none;
 }
+/* punta dibujada con dos filetes (sin caracteres Unicode como icono) */
 #layersPanel .panel-title::after {
-	content: ' ▾';
-	color: #999;
+	content: '';
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin: 0 0 3px 8px;
+	border-right: 1.6px solid var(--tinta-2);
+	border-bottom: 1.6px solid var(--tinta-2);
+	transform: rotate(45deg);
 }
 #layersPanel.collapsed .panel-title::after {
-	content: ' ▸';
+	margin-bottom: 1px;
+	transform: rotate(-45deg);
 }
 #layersPanel.collapsed label {
 	display: none;
@@ -542,7 +574,7 @@ select,
 		height: 34px;
 		margin-top: -12px;
 		border-radius: 50%;
-		background: #fff;
+		background: var(--papel);
 		border: 4px solid var(--acento);
 		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 	}
@@ -555,7 +587,7 @@ select,
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;
-		background: #fff;
+		background: var(--papel);
 		border: 4px solid var(--acento);
 	}
 	.paso-info {
@@ -583,7 +615,7 @@ select,
 	transform: translate(-50%, -50%);
 	font-size: 12px;
 	font-weight: 600;
-	color: #2c2c2c;
+	color: var(--tinta);
 	white-space: nowrap;
 	pointer-events: none;
 	line-height: 1;
@@ -611,12 +643,12 @@ select,
 	align-items: center;
 	gap: 3px;
 	transform: translate(-50%, -100%);
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 600;
 	color: #7a1010;
 	background: rgba(255, 255, 255, 0.88);
-	border: 1px solid #b33a3a;
-	border-radius: 10px;
+	border: 1px solid var(--rojo);
+	border-radius: var(--r-panel);
 	padding: 1px 7px 1px 4px;
 	white-space: nowrap;
 	cursor: pointer;
@@ -627,7 +659,7 @@ select,
 }
 .battle-popup p {
 	font-size: 12.5px;
-	color: #555;
+	color: var(--tinta-2);
 	margin: 6px 0 0;
 	max-width: 300px;
 }
@@ -647,19 +679,19 @@ select,
 #followInput {
 	width: 190px;
 	padding: 4px 8px;
-	border: 1px solid #ccc;
+	border: 1px solid var(--linea);
 	border-radius: 6px;
 	font-size: 13px;
 }
 .mini-btn {
-	border: 1px solid #ccc;
-	background: #fff;
+	border: 1px solid var(--linea);
+	background: var(--papel);
 	border-radius: 6px;
 	width: 22px;
 	height: 22px;
 	cursor: pointer;
 	font-size: 11px;
-	color: #555;
+	color: var(--tinta-2);
 	line-height: 1;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -684,7 +716,7 @@ select,
 	flex-direction: column;
 	gap: 4px;
 	font-size: 13px;
-	color: #333;
+	color: var(--tinta);
 }
 #layersPanel label {
 	display: flex;
@@ -695,7 +727,7 @@ select,
 .panel-title {
 	font-weight: 700;
 	font-size: 12px;
-	color: #666;
+	color: var(--tinta-2);
 	text-transform: uppercase;
 	letter-spacing: 0.4px;
 }
@@ -710,8 +742,9 @@ select,
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	max-height: calc(100vh - 210px);
-	max-height: calc(100dvh - 210px); /* alto visible real (barra del navegador incluida) */
+	/* acaban por encima de la barra de tiempo (antes se pisaban entre 1280 y 1400 px) */
+	max-height: calc(100vh - 252px);
+	max-height: calc(100dvh - 252px); /* alto visible real (barra del navegador incluida) */
 }
 #legendPanel,
 #yearPanel {
@@ -752,7 +785,7 @@ select,
 	gap: 6px;
 	padding: 2px 4px;
 	font-size: 12px;
-	color: #333;
+	color: var(--tinta);
 	border-radius: 5px;
 	cursor: pointer;
 }
@@ -775,8 +808,8 @@ select,
 	text-overflow: ellipsis;
 }
 .legend-row .larea {
-	color: #888;
-	font-size: 11px;
+	color: var(--tinta-2);
+	font-size: 12px;
 	white-space: nowrap;
 }
 
@@ -786,19 +819,19 @@ select,
 	align-items: center;
 	gap: 3px;
 	transform: translate(-50%, -100%);
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 600;
 	color: #7a5a00;
 	background: rgba(255, 252, 235, 0.92);
 	border: 1px solid #c9a227;
-	border-radius: 10px;
+	border-radius: var(--r-panel);
 	padding: 1px 7px 1px 4px;
 	white-space: nowrap;
 	cursor: pointer;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 .event-label .event-ico {
-	font-size: 11px;
+	font-size: 12px;
 }
 
 /* ---- Territorios menores (Ceuta, Canarias, Azores…) ---- */
@@ -807,12 +840,12 @@ select,
 	align-items: center;
 	gap: 4px;
 	transform: translate(-50%, -50%);
-	font-size: 10.5px;
+	font-size: 12px;
 	font-weight: 600;
-	color: #333;
+	color: var(--tinta);
 	background: rgba(255, 255, 255, 0.85);
 	border: 1px solid rgba(0, 0, 0, 0.25);
-	border-radius: 9px;
+	border-radius: var(--r-panel);
 	padding: 1px 6px 1px 3px;
 	white-space: nowrap;
 	cursor: pointer;
@@ -839,46 +872,54 @@ select,
 	align-items: center;
 	gap: 6px;
 	margin-top: 6px;
-	border-top: 1px solid #e5e5e5;
+	border-top: 1px solid var(--linea);
 	padding-top: 6px;
 }
 .margen-row span {
 	font-size: 12px;
-	color: #555;
+	color: var(--tinta-2);
 }
 .margen-row select {
 	font-size: 12px;
 	padding: 1px 4px;
-	border: 1px solid #ccc;
+	border: 1px solid var(--linea);
 	border-radius: 5px;
-	background: #fff;
+	background: var(--papel);
 }
 
 /* ---- Fuentes plegadas en las fichas ---- */
 details.fuentes {
 	margin-top: 7px;
-	border-top: 1px solid #e3e3e3;
+	border-top: 1px solid var(--linea);
 	padding-top: 4px;
 }
 details.fuentes summary {
 	cursor: pointer;
-	font-size: 11px;
-	color: #888;
+	font-size: 12px;
+	color: var(--tinta-2);
 	user-select: none;
 	list-style: none;
 }
 details.fuentes summary::before {
-	content: '▸ ';
+	content: '';
+	display: inline-block;
+	width: 5px;
+	height: 5px;
+	margin: 0 8px 1px 1px;
+	border-right: 1.6px solid currentColor;
+	border-bottom: 1.6px solid currentColor;
+	transform: rotate(-45deg);
 }
 details.fuentes[open] summary::before {
-	content: '▾ ';
+	margin-bottom: 3px;
+	transform: rotate(45deg);
 }
 details.fuentes summary::-webkit-details-marker {
 	display: none;
 }
 details.fuentes div {
-	font-size: 11px;
-	color: #777;
+	font-size: 12px;
+	color: var(--tinta-2);
 	margin-top: 3px;
 	line-height: 1.5;
 	word-break: break-all;
@@ -889,7 +930,7 @@ details.fuentes a {
 }
 .terr-popup p {
 	font-size: 12.5px;
-	color: #555;
+	color: var(--tinta-2);
 	margin: 6px 0 0;
 	max-width: 300px;
 }
@@ -907,7 +948,7 @@ details.fuentes a {
 /* ---- Extracto de Wikipedia en popups ---- */
 .wiki-extract {
 	margin-top: 8px;
-	border-top: 1px solid #e3e3e3;
+	border-top: 1px solid var(--linea);
 	padding-top: 6px;
 	max-width: 300px;
 }
@@ -919,13 +960,13 @@ details.fuentes a {
 }
 .wiki-extract p {
 	font-size: 12px;
-	color: #444;
+	color: var(--tinta);
 	margin: 0;
 }
 .wiki-src {
 	clear: both;
-	font-size: 10px;
-	color: #999;
+	font-size: 12px;
+	color: var(--tinta-2);
 	margin-top: 4px;
 }
 
@@ -942,18 +983,18 @@ details.fuentes a {
 .emblema-row select {
 	font-size: 12px;
 	padding: 1px 4px;
-	border: 1px solid #ccc;
+	border: 1px solid var(--linea);
 	border-radius: 5px;
-	background: #fff;
+	background: var(--papel);
 }
 
 /* ---- Barra de tiempo: play y velocidad ---- */
 #speedSelect {
-	border: 1px solid #ccc;
+	border: 1px solid var(--linea);
 	border-radius: 6px;
 	padding: 3px 2px;
 	font-size: 12px;
-	background: #fff;
+	background: var(--papel);
 	height: 30px;
 }
 #playBtn {
@@ -978,7 +1019,7 @@ path.war-zone {
 }
 .war-popup p {
 	font-size: 12.5px;
-	color: #555;
+	color: var(--tinta-2);
 	margin: 6px 0 0;
 	max-width: 300px;
 }
@@ -1034,7 +1075,7 @@ path.war-occupied {
 .tm-war {
 	width: 8px;
 	height: 8px;
-	background: #c0392b;
+	background: var(--rojo);
 	transform: translateX(-50%) rotate(45deg);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1045,7 +1086,7 @@ path.war-occupied {
 }
 .tm-event {
 	font-size: 11px;
-	color: #c9a227;
+	color: var(--aviso);
 }
 @media (hover: hover) and (pointer: fine) {
 	.tm-event:hover {
@@ -1056,7 +1097,7 @@ path.war-occupied {
 .tm-cluster {
 	min-width: 17px;
 	height: 15px;
-	border-radius: 8px;
+	border-radius: var(--r-panel);
 	color: #fff;
 	padding: 0 4px;
 	font:
@@ -1069,7 +1110,7 @@ path.war-occupied {
 	}
 }
 .tmc-war {
-	background: #c0392b;
+	background: var(--rojo);
 }
 .tmc-event {
 	background: #b8860b;
@@ -1078,7 +1119,7 @@ path.war-occupied {
 .tm-mob {
 	min-width: 24px;
 	height: 18px;
-	border-radius: 9px;
+	border-radius: var(--r-panel);
 	padding: 0 6px;
 	font:
 		700 11px/18px var(--font);
@@ -1086,10 +1127,10 @@ path.war-occupied {
 .tm-limit {
 	top: 6px;
 	font-size: 9px;
-	color: #999;
+	color: var(--tinta-2);
 	cursor: default;
 	padding-left: 3px;
-	border-left: 1px solid #ccc;
+	border-left: 1px solid var(--linea);
 	height: 22px;
 }
 .mark-pop {
@@ -1097,9 +1138,9 @@ path.war-occupied {
 	bottom: 36px;
 	z-index: 1200;
 	transform: translateX(-8%);
-	background: #fff;
-	border: 1px solid #ddd;
-	border-radius: 8px;
+	background: var(--papel);
+	border: 1px solid var(--linea);
+	border-radius: var(--r-panel);
 	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 	padding: 5px 4px;
 	min-width: 230px;
@@ -1134,7 +1175,7 @@ path.war-occupied {
 	border-radius: 5px;
 	cursor: pointer;
 	font-size: 12.5px;
-	color: #333;
+	color: var(--tinta);
 }
 @media (hover: hover) and (pointer: fine) {
 	.mp-row:hover {
@@ -1145,8 +1186,8 @@ path.war-occupied {
 	flex: 1;
 }
 .mp-row .mp-y {
-	color: #999;
-	font-size: 11px;
+	color: var(--tinta-2);
+	font-size: 12px;
 	white-space: nowrap;
 }
 
@@ -1161,9 +1202,9 @@ path.war-occupied {
 	display: none;
 }
 .yp-sec {
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 700;
-	color: #888;
+	color: var(--tinta-2);
 	text-transform: uppercase;
 	letter-spacing: 0.3px;
 	margin: 6px 0 2px;
@@ -1174,7 +1215,7 @@ path.war-occupied {
 	gap: 5px;
 	padding: 3px 4px;
 	font-size: 12.5px;
-	color: #333;
+	color: var(--tinta);
 	border-radius: 5px;
 	cursor: pointer;
 	line-height: 1.25;
@@ -1191,12 +1232,12 @@ path.war-occupied {
 	flex: 1;
 }
 .yp-row .yp-years {
-	color: #999;
-	font-size: 11px;
+	color: var(--tinta-2);
+	font-size: 12px;
 	white-space: nowrap;
 }
 .yp-empty {
-	color: #aaa;
+	color: var(--tinta-2);
 	font-size: 12px;
 	padding: 2px 4px;
 }
@@ -1383,7 +1424,7 @@ body {
 }
 .mini-btn {
 	border-color: var(--linea);
-	border-radius: 7px;
+	border-radius: var(--r-panel);
 }
 #helpBtn {
 	border-color: var(--linea);
@@ -1406,7 +1447,7 @@ body {
 /* ---- Mapa mural (css/marca.css): rótulos de lámina y paneles impresos ---- */
 /* nombres de entidades como en un mapa mural: mayúsculas condensadas */
 .map-label {
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 700;
 	font-stretch: 78%;
 	text-transform: uppercase;
@@ -1604,7 +1645,7 @@ body {
 	margin: 8px 0 0;
 	padding-top: 6px;
 	border-top: 1px solid var(--linea-suave);
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.4;
 	color: var(--tinta-2);
 }
@@ -1712,7 +1753,7 @@ body {
 	position: absolute;
 	inset: 4px;
 	border-radius: 50%;
-	background: #fff;
+	background: var(--papel);
 }
 .grupo-marcas span {
 	position: relative;
@@ -1735,5 +1776,374 @@ body {
 	.rot.vuelo,
 	.grupo-marcas {
 		transition: none;
+	}
+}
+
+/* ==========================================================================
+   ESCRITORIO Y PROYECTOR
+   Cartela del año, botones de cabecera, escala de la interfaz en pantallas
+   grandes y «modo aula». Todo dentro de (min-width: 721px): el móvil no cambia.
+   ========================================================================== */
+
+/* solo para lectores de pantalla */
+.solo-lector {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+#cartelaAnio {
+	display: none;
+}
+
+/* botones de la cabecera: copiar enlace, modo aula, pantalla completa */
+.top-btn {
+	display: inline-grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	flex: 0 0 32px;
+	padding: 0;
+	border: 1px solid var(--linea);
+	border-radius: var(--r-control);
+	background: var(--papel);
+	color: var(--tinta);
+	cursor: pointer;
+	transition: transform 160ms var(--ease-out);
+}
+.top-btn svg {
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.top-btn:active {
+	transform: scale(0.97);
+}
+.top-btn.hecho {
+	background: var(--t-amarillo);
+	border-color: var(--tinta);
+}
+.top-btn[aria-pressed='true'] {
+	background: var(--oceano);
+	border-color: var(--oceano);
+	color: var(--papel);
+}
+@media (hover: hover) and (pointer: fine) {
+	.top-btn:hover {
+		border-color: var(--tinta);
+		background: var(--acento-velo);
+	}
+	.top-btn[aria-pressed='true']:hover {
+		background: var(--oceano-hondo);
+	}
+}
+@media (max-width: 720px) {
+	.top-btn {
+		display: none;
+	}
+}
+
+/* nombre flotante del territorio bajo el cursor */
+.leaflet-tooltip.terr-tip {
+	padding: 3px 8px;
+	border: 1px solid var(--tinta);
+	border-radius: var(--r-chip);
+	background: var(--papel);
+	color: var(--tinta);
+	box-shadow: none;
+	font: 800 12px/1.2 var(--font);
+	font-stretch: 78%;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+.leaflet-tooltip.terr-tip::before {
+	display: none;
+}
+
+@media (min-width: 721px) {
+	/* escala de la interfaz: en 1440p, 4K o proyector los paneles crecen con la pantalla */
+	:root {
+		--ui: 1;
+	}
+	#topbar,
+	#cartelaAnio,
+	#layersPanel,
+	#rightPanels,
+	#timebar,
+	#loading,
+	.leaflet-popup-content,
+	.leaflet-control-zoom,
+	.leaflet-control-layers {
+		zoom: var(--ui);
+	}
+
+	/* cartela: recuadro de doble filete con el año en display */
+	#cartelaAnio {
+		position: absolute;
+		top: calc(10px + env(safe-area-inset-top, 0px));
+		left: calc(10px + env(safe-area-inset-left, 0px));
+		z-index: 1000;
+		display: flex;
+		flex-direction: column;
+		min-width: 168px;
+		padding: 12px 18px 10px;
+		background: var(--papel);
+		border: 1.5px solid var(--tinta);
+		box-shadow:
+			inset 0 0 0 3px var(--papel),
+			inset 0 0 0 4px var(--tinta),
+			var(--sombra-panel);
+		color: var(--tinta);
+		pointer-events: none; /* es un rótulo: el mapa de debajo sigue respondiendo */
+	}
+	#cartelaAnio .ca-pre {
+		font: 800 13px/1 var(--font);
+		font-stretch: var(--estrecha, 62%);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+	}
+	#cartelaNum {
+		margin-top: 4px;
+		font: 800 56px/0.9 var(--font);
+		font-stretch: var(--estrecha, 62%);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.01em;
+		white-space: nowrap;
+	}
+	#layersPanel {
+		top: calc(116px + env(safe-area-inset-top, 0px));
+	}
+
+	/* barra de tiempo más ancha: cada píxel del deslizador vale menos años */
+	#timebar {
+		width: min(1080px, calc(100% - 30px));
+	}
+
+	/* modo aula: letra un 25 % mayor y solo lo esencial (año, mapa y barra de tiempo) */
+	body.aula #layersPanel,
+	body.aula #rightPanels,
+	body.aula .leaflet-control-layers {
+		display: none;
+	}
+	body.aula #topbar,
+	body.aula #cartelaAnio,
+	body.aula #timebar,
+	body.aula .leaflet-popup-content,
+	body.aula .leaflet-control-zoom {
+		zoom: calc(var(--ui) * 1.25);
+	}
+	body.aula .map-label,
+	body.aula .leaflet-tooltip.terr-tip {
+		font-size: 14px;
+	}
+}
+@media (min-width: 1700px) {
+	:root {
+		--ui: 1.15;
+	}
+}
+@media (min-width: 2200px) {
+	:root {
+		--ui: 1.35;
+	}
+}
+@media (min-width: 3200px) {
+	:root {
+		--ui: 1.8;
+	}
+}
+
+/* ---- iconos SVG (js/nucleo.js: icono()) ---- */
+.ico {
+	width: 1.15em;
+	height: 1.15em;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vertical-align: -0.2em;
+}
+.battle-ico,
+.yp-ico,
+.mp-ico.war,
+.battle-popup h3 .ico,
+.war-popup h3 .ico {
+	color: var(--rojo);
+}
+.event-ico,
+.yp-ico.ev,
+.mp-ico.ev,
+.event-popup h3 .ico {
+	color: var(--aviso);
+}
+.battle-ico,
+.event-ico,
+.yp-ico,
+.mp-ico {
+	display: inline-flex;
+}
+.tm-event .ico {
+	display: block;
+	width: 11px;
+	height: 11px;
+	fill: currentColor; /* a 11 px el trazo solo no se distingue: relleno */
+	stroke-width: 1;
+}
+.tm-mob .ico {
+	margin-right: 2px;
+	vertical-align: -0.25em;
+}
+.step-btn,
+.mini-btn {
+	display: inline-grid;
+	place-items: center;
+	padding: 0;
+}
+.mini-btn[hidden],
+.top-btn[hidden] {
+	display: none;
+}
+.step-btn .ico {
+	width: 16px;
+	height: 16px;
+}
+#playBtn .ico {
+	fill: currentColor;
+}
+.mini-btn .ico {
+	width: 13px;
+	height: 13px;
+	transition: transform 160ms var(--ease-out);
+}
+.mini-btn.plegar[aria-expanded='false'] .ico {
+	transform: rotate(-90deg);
+}
+.paso-info .pi-a .ico {
+	width: 14px;
+	height: 14px;
+}
+.aviso-mapa {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--mal);
+}
+/* botón de ayuda: recuadro impreso como el resto (antes, círculo) */
+#helpBtn {
+	width: 32px;
+	height: 32px;
+	flex-basis: 32px;
+	border: 1px solid var(--linea);
+	border-radius: var(--r-control);
+	background: var(--papel);
+}
+#helpBtn:focus-visible {
+	outline: 2px solid var(--oceano);
+	outline-offset: 2px;
+}
+/* escritorio: controles con ratón de al menos 32 px */
+@media (min-width: 721px) {
+	.step-btn {
+		width: 32px;
+		height: 32px;
+	}
+	.mini-btn {
+		width: 26px;
+		height: 26px;
+	}
+	.lang-btn {
+		height: 32px;
+	}
+	#followInput {
+		height: 32px;
+	}
+	#yearInput,
+	#speedSelect {
+		height: 32px;
+	}
+	#layersPanel input[type='checkbox'] {
+		width: 16px;
+		height: 16px;
+	}
+}
+/* enlace de salto: visible solo al recibir el foco con el teclado */
+.saltar-mapa {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	z-index: 2000;
+	padding: 10px 16px;
+	background: var(--oceano);
+	color: var(--papel);
+	font: 700 14px var(--font);
+	border-radius: var(--r-control);
+	transform: translateY(-200%);
+}
+.saltar-mapa:focus {
+	transform: none;
+}
+
+/* ---- filtro de la leyenda, notas y error de datos ---- */
+#legendFilter {
+	width: 100%;
+	height: 30px;
+	margin: 6px 0 4px;
+	padding: 0 8px;
+	border: 1px solid var(--linea);
+	border-radius: var(--r-control);
+	background: var(--papel-2);
+	color: var(--tinta);
+	font: 400 13px var(--font);
+}
+#legendPanel.collapsed #legendFilter {
+	display: none;
+}
+.nota-mapa {
+	color: var(--tinta);
+}
+#errorDatos {
+	position: absolute;
+	top: calc(64px + env(safe-area-inset-top, 0px));
+	left: 50%;
+	z-index: 1100;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	max-width: min(560px, calc(100% - 24px));
+	padding: 10px 14px;
+	transform: translateX(-50%);
+	background: var(--mal-velo, var(--papel));
+	border: 1px solid var(--mal);
+	border-radius: var(--r-control);
+	font: 400 14px/1.35 var(--font);
+}
+#errorDatos button {
+	flex: none;
+	height: 32px;
+	padding: 0 12px;
+	border: 1px solid var(--tinta);
+	border-radius: var(--r-control);
+	background: var(--papel);
+	color: var(--tinta);
+	font: 700 13px var(--font);
+	cursor: pointer;
+}
+.tmark:focus-visible,
+.mp-row:focus-visible {
+	outline: 2px solid var(--oceano);
+	outline-offset: 2px;
+}
+@media (max-width: 720px) {
+	#legendFilter {
+		font-size: 16px;
 	}
 }

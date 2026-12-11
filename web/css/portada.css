@@ -6,6 +6,12 @@
 * {
 	box-sizing: border-box;
 }
+:root {
+	--cab-doble: 102px; /* cabecera de dos filas (56 + subnav de 44 + filetes) en las páginas de contenido, ≥761 px */
+	--medida: 68ch; /* línea de lectura: 65–75 caracteres */
+	--toc-ancho: 176px; /* índice lateral «En esta página» */
+	--toc-hueco: 40px;
+}
 html {
 	scroll-behavior: smooth;
 }
@@ -96,7 +102,7 @@ section[id] {
 	border-bottom: var(--filete);
 }
 .cab-in {
-	max-width: calc(var(--ancho) + 2 * var(--gutter));
+	max-width: var(--ancho); /* misma caja que .cont: logotipo y contenido arrancan en la misma x */
 	margin: 0 auto;
 	height: 56px;
 	padding: 0 max(var(--gutter), env(safe-area-inset-right, 0px)) 0 max(var(--gutter), env(safe-area-inset-left, 0px));
@@ -117,11 +123,6 @@ section[id] {
 	letter-spacing: 0.04em;
 	white-space: nowrap;
 }
-.marca .icono {
-	width: 24px;
-	height: 24px;
-	stroke-width: 1.8;
-}
 .nav {
 	display: flex;
 	align-items: center;
@@ -130,8 +131,9 @@ section[id] {
 .nav a:not(.btn) {
 	display: inline-flex;
 	align-items: center;
-	min-height: 44px;
+	min-height: 56px; /* alto de la cabecera: el filete de «página actual» queda pegado a su filete inferior */
 	padding: 0 10px;
+	border-bottom: 2px solid transparent;
 	color: var(--tinta);
 	font: 700 0.875rem/1 var(--font);
 	font-stretch: 75%;
@@ -139,8 +141,19 @@ section[id] {
 	letter-spacing: 0.06em;
 	white-space: nowrap;
 }
+.nav a:not(.btn)[aria-current='page'] {
+	color: var(--oceano);
+	border-bottom-color: var(--oceano);
+}
 .nav .btn {
 	margin-left: 10px;
+}
+/* enlace externo: icono de trazo, no un carácter Unicode */
+.nav a .icono,
+.subnav a .icono {
+	width: 14px;
+	height: 14px;
+	margin-left: 4px;
 }
 @media (hover: hover) and (pointer: fine) {
 	.nav a:not(.btn):hover {
@@ -152,6 +165,47 @@ section[id] {
 }
 .subnav {
 	display: none;
+}
+/* en escritorio las secciones propias de cada página (menos la portada, que ya
+   enlaza las suyas en la cabecera y necesita los 56 px para la lámina) van en
+   una segunda fila de la cabecera, alineada con el logotipo y el contenido */
+@media (min-width: 761px) {
+	html:not([data-pagina='index']) .subnav {
+		display: flex;
+		gap: 2px;
+		padding-inline: max(var(--gutter), calc((100% - var(--ancho)) / 2 + var(--gutter)));
+		border-top: 1px solid var(--linea);
+	}
+	html:not([data-pagina='index']) .subnav a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 10px;
+		color: var(--tinta);
+		font: 700 0.8125rem/1 var(--font);
+		font-stretch: 78%;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		white-space: nowrap;
+	}
+	html:not([data-pagina='index']) .subnav a:first-child {
+		margin-left: -10px; /* el texto, no la zona pulsable, alineado con el logotipo */
+	}
+	html:not([data-pagina='index']) .subnav a.solo-movil {
+		display: none; /* ya está en la cabecera */
+	}
+	/* la cabecera mide 56 + 45 px: las anclas dejan sitio */
+	html:not([data-pagina='index']) section[id] {
+		scroll-margin-top: 116px;
+	}
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+	html:not([data-pagina='index']) .subnav a:hover {
+		color: var(--oceano);
+		text-decoration: underline;
+		text-underline-offset: 0.3em;
+		text-decoration-thickness: 1.5px;
+	}
 }
 
 /* ==== la lámina (primer pantallazo) ==== */
@@ -455,11 +509,6 @@ section[id] {
 .bloque.oceano .nota {
 	color: var(--oceano-texto-2);
 }
-.centrada {
-	margin-left: auto;
-	margin-right: auto;
-	text-align: center;
-}
 .dos-col {
 	display: grid;
 	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -468,6 +517,13 @@ section[id] {
 }
 .dos-col .intro {
 	margin-bottom: 0;
+}
+/* en dos columnas, la de títulos acompaña a la larga mientras se lee (bajo la cabecera de 56 px) */
+@media (min-width: 1001px) {
+	.dos-col > :first-child {
+		position: sticky;
+		top: 72px;
+	}
 }
 
 /* «Cómo se lee»: la leyenda completa, como la de una lámina */
@@ -646,6 +702,12 @@ section[id] {
 	background: var(--t-amarillo);
 	color: var(--tinta);
 }
+@media (hover: hover) and (pointer: fine) {
+	.copiar:hover {
+		background: var(--t-amarillo);
+		color: var(--tinta);
+	}
+}
 
 /* todos los controles, plegados */
 .mas {
@@ -671,6 +733,14 @@ section[id] {
 }
 .mas summary::-webkit-details-marker {
 	display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+	.mas summary:hover,
+	.fu-lista summary:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.3em;
+		text-decoration-thickness: 1.5px;
+	}
 }
 .mas .chevron {
 	width: 18px;
@@ -782,6 +852,15 @@ section[id] {
 }
 .placa .copiar.hecho {
 	background: var(--t-amarillo);
+}
+@media (hover: hover) and (pointer: fine) {
+	.placa .copiar:hover {
+		background: var(--papel-2);
+		border-color: var(--tinta);
+	}
+	.placa .copiar.hecho:hover {
+		background: var(--t-amarillo);
+	}
 }
 
 /* fuentes: el colofón de la lámina */
@@ -923,12 +1002,6 @@ section[id] {
 	border-radius: var(--r-tarjeta);
 	padding: var(--s-5) var(--s-5) var(--s-5);
 }
-.tarjeta .icono,
-.punto .icono {
-	display: block;
-	margin-bottom: var(--s-3);
-	color: var(--oceano);
-}
 .tarjeta h3,
 .punto h3 {
 	margin-bottom: var(--s-2);
@@ -1003,6 +1076,7 @@ pre code {
 	font-size: var(--t-body);
 }
 .pasos p {
+	max-width: var(--medida);
 	margin: 0;
 	color: var(--tinta-2);
 }
@@ -1014,6 +1088,11 @@ h3.sub {
 	font: 800 1.75rem/1 var(--font);
 	font-stretch: var(--estrecha);
 	text-transform: uppercase;
+}
+.icono.en-linea {
+	width: 1.1em;
+	height: 1.1em;
+	vertical-align: -0.18em;
 }
 .ui {
 	font-weight: 700;
@@ -1088,7 +1167,7 @@ kbd {
 	padding-bottom: var(--s-7);
 }
 .texto-legal > * {
-	max-width: 780px;
+	max-width: var(--medida);
 }
 .texto-legal h2 {
 	margin-bottom: var(--s-5);
@@ -1117,6 +1196,120 @@ kbd {
 	min-width: 34px;
 	text-align: center;
 	font-size: 0.8125rem;
+}
+.permisos .chip.si {
+	color: var(--ok);
+	background: var(--ok-velo);
+}
+.permisos .chip.no {
+	color: var(--mal);
+	background: var(--mal-velo);
+}
+
+/* lista de definiciones con filetes (como la leyenda de «Cómo se lee»): datos de
+   colaborar y reglas de oro, en vez de tarjetas iguales de título + texto */
+.def-lista {
+	margin: 0;
+	border-top: var(--filete);
+}
+.def-lista > div {
+	display: grid;
+	grid-template-columns: 200px minmax(0, 1fr);
+	gap: 6px var(--s-5);
+	align-items: baseline;
+	padding: 18px 0;
+	border-bottom: 1px solid var(--linea);
+}
+.def-lista dt {
+	font: 700 var(--t-h3) / 1.2 var(--font);
+	font-stretch: 85%;
+}
+.def-lista dd {
+	max-width: var(--medida);
+	margin: 0;
+	color: var(--tinta-2);
+}
+@media (max-width: 760px) {
+	.def-lista > div {
+		grid-template-columns: 1fr;
+		gap: 4px;
+	}
+}
+
+/* índice lateral «En esta página» (aviso legal y colaborar, solo ≥1100 px; por debajo
+   está la subnav). El carril es un contenedor pegajoso sin alto: el índice cuelga de
+   él y acompaña el desplazamiento; js/portada.js marca la sección visible con
+   aria-current="true". Las secciones reservan la columna a su derecha. */
+.toc-riel {
+	display: none;
+}
+.toc-titulo {
+	margin: 0 0 var(--s-2);
+	padding-bottom: var(--s-2);
+	border-bottom: var(--filete);
+	font: 800 0.8125rem / 1 var(--font);
+	font-stretch: var(--estrecha);
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+}
+.toc ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.toc a {
+	display: flex;
+	align-items: center;
+	min-height: 40px;
+	padding: 0 var(--s-2);
+	border-left: 1px solid var(--linea);
+	color: var(--tinta-2);
+	font: 700 0.8125rem / 1.2 var(--font);
+	font-stretch: 78%;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	transition:
+		color var(--d-ui) ease,
+		border-color var(--d-ui) ease;
+}
+.toc a[aria-current='true'] {
+	border-left-color: var(--oceano);
+	color: var(--oceano);
+}
+@media (hover: hover) and (pointer: fine) {
+	.toc a:hover {
+		color: var(--tinta);
+		border-left-color: var(--tinta);
+	}
+	.toc a[aria-current='true']:hover {
+		color: var(--oceano);
+		border-left-color: var(--oceano);
+	}
+}
+@media (min-width: 1100px) {
+	.con-toc {
+		overflow: clip; /* el índice no se sale por debajo de <main> al llegar al pie (clip no crea contenedor de scroll) */
+	}
+	.con-toc .cont {
+		padding-right: calc(max(var(--gutter), env(safe-area-inset-right, 0px)) + var(--toc-ancho) + var(--toc-hueco));
+	}
+	.toc-riel {
+		display: block;
+		position: sticky;
+		top: calc(var(--cab-doble) + var(--s-5));
+		z-index: 5;
+		height: 0;
+	}
+	.toc {
+		position: absolute;
+		top: 0;
+		right: max(var(--gutter), calc((100% - var(--ancho)) / 2 + var(--gutter)));
+		width: var(--toc-ancho);
+	}
+	/* la columna del contenido es ~220 px más estrecha: las tarjetas caben de tres en tres */
+	.con-toc .rejilla {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+	}
 }
 
 /* ==== fuentes.html ==== */
@@ -1246,8 +1439,92 @@ kbd {
 	min-height: 32px;
 	margin-left: var(--s-2);
 }
+@media (hover: hover) and (pointer: fine) {
+	.fu-filtro:hover,
+	.fu-quitar:hover {
+		background: var(--papel-2);
+	}
+	.fu-filtro[aria-pressed='true']:hover {
+		background: var(--tinta);
+	}
+}
 .fu-filtro-dato {
 	margin: 0 0 var(--s-4);
+}
+/* barra de la bibliografía: tipo de fuente + buscador de obras + recuento. Papel
+   opaco con filete inferior; en escritorio se queda pegada bajo la cabecera */
+.fu-barra,
+.fu-lista-cuerpo > .fu-buscar {
+	background: var(--papel);
+	border-bottom: var(--filete);
+}
+.bloque.alt .fu-barra,
+.bloque.alt .fu-lista-cuerpo > .fu-buscar {
+	background: var(--papel-2);
+}
+.fu-barra {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-2) var(--s-5);
+	padding: var(--s-3) 0;
+}
+.fu-barra .fu-filtros,
+.fu-barra .fu-buscar {
+	margin-bottom: 0;
+}
+.fu-barra .fu-buscar {
+	flex: 1 1 340px;
+}
+.fu-barra .fu-filtro-dato {
+	flex: 1 0 100%;
+	margin: 0;
+}
+.fu-lista-cuerpo > .fu-buscar {
+	padding: var(--s-3) 0;
+}
+@media (min-width: 761px) {
+	.fu-barra,
+	.fu-lista-cuerpo > .fu-buscar {
+		position: sticky;
+		top: var(--cab-doble);
+		z-index: 5;
+	}
+}
+/* índice de grupos de la bibliografía: enlaces de ancla con su recuento */
+.fu-indice {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--s-5);
+	margin: 0 0 var(--s-4);
+	border-top: var(--filete);
+	border-bottom: 1px solid var(--linea);
+}
+.fu-indice[hidden] {
+	display: none;
+}
+.fu-indice a {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 6px;
+	padding: 14px 0;
+	color: var(--tinta);
+	font: 700 0.8125rem / 1 var(--font);
+	font-stretch: 78%;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+.fu-indice a span {
+	color: var(--tinta-2);
+	font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+	.fu-indice a:hover {
+		color: var(--oceano);
+		text-decoration: underline;
+		text-underline-offset: 0.3em;
+		text-decoration-thickness: 1.5px;
+	}
 }
 /* la bibliografía */
 .fu-grupo {
@@ -1270,6 +1547,7 @@ kbd {
 	height: 22px;
 	color: var(--oceano);
 }
+
 .fu-refs {
 	list-style: none;
 	margin: 0;
@@ -1278,14 +1556,21 @@ kbd {
 .fu-ref {
 	padding: var(--s-4) 0;
 	border-bottom: 1px solid var(--linea);
-	scroll-margin-top: 96px;
+	scroll-margin-top: 120px; /* bajo la cabecera, también con su segunda fila */
+}
+@media (min-width: 761px) {
+	/* bajo la cabecera de dos filas y la barra pegajosa de la bibliografía */
+	.fu-grupo,
+	.fu-ref {
+		scroll-margin-top: calc(var(--cab-doble) + 96px);
+	}
 }
 .fu-ref.destino {
 	background: linear-gradient(90deg, var(--t-amarillo) 0 6px, transparent 6px);
 	padding-left: var(--s-4);
 }
 .fu-cita {
-	max-width: 900px;
+	max-width: var(--medida);
 	margin: 0;
 	line-height: 1.45;
 }
@@ -1314,7 +1599,7 @@ kbd {
 	font-size: var(--t-small);
 }
 .fu-uso {
-	max-width: 900px;
+	max-width: var(--medida);
 	margin: var(--s-1) 0 0;
 }
 .fu-usos {
@@ -1329,7 +1614,7 @@ kbd {
 }
 .fu-usos p {
 	margin: var(--s-2) 0 0;
-	max-width: 900px;
+	max-width: var(--medida);
 	line-height: 1.7;
 }
 .fu-usos a {
@@ -1403,6 +1688,11 @@ kbd {
 	background: none;
 	outline: none;
 }
+/* el campo no pinta su propio foco: lo pinta la caja que lo envuelve */
+.fu-buscar label:focus-within {
+	outline: 2px solid var(--oceano);
+	outline-offset: 2px;
+}
 .fu-buscar select {
 	padding: 0 var(--s-2);
 	background: var(--papel);
@@ -1418,11 +1708,12 @@ kbd {
 	margin: 0;
 	padding: 0;
 	list-style: none;
-	columns: 2 420px;
+	/* rejilla (no columnas): «Mostrar más» añade filas debajo sin recolocar lo ya visible */
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
 	column-gap: var(--s-7);
 }
 .fu-filas li {
-	break-inside: avoid;
 	padding: 6px 0;
 	border-bottom: 1px solid var(--linea-suave);
 	font-size: var(--t-small);
@@ -1496,6 +1787,12 @@ kbd {
 .lang-btn:active {
 	transform: scale(0.97);
 }
+@media (hover: hover) and (pointer: fine) {
+	.lang-btn:hover {
+		background: var(--papel-2);
+		border-color: var(--tinta);
+	}
+}
 .lang-menu {
 	position: absolute;
 	top: calc(100% + 6px);
@@ -1547,6 +1844,14 @@ kbd {
 	}
 	.leyenda {
 		display: none;
+	}
+}
+/* pantallas bajas (proyector 720p/768p): la leyenda no cabe bajo la cartela y
+   tapaba su botón; pasa a la derecha, encima de la escala */
+@media (min-width: 1001px) and (max-height: 840px) {
+	.leyenda {
+		left: auto;
+		right: clamp(28px, 4vw, 56px);
 	}
 }
 @media (max-width: 760px) {

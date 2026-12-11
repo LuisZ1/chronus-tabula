@@ -62,6 +62,27 @@ function savePrefs() {
 	} catch (e) {}
 }
 
+/* ---------- iconos ----------
+   SVG de trazo 1,6 en el color del texto (DESIGN.md: nada de emojis ni caracteres
+   Unicode como icono). icono('espadas') devuelve el SVG listo para insertar. */
+const ICONOS = {
+	espadas: '<path d="M5 3l11 11M3 5l2-2M14 14l-2 2 4 4 2-2-4-4M19 3 8 14M21 5l-2-2M10 14l2 2-4 4-2-2 4-4"/>',
+	estrella: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+	bombilla: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/>',
+	llama: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 .5-2.5-.5-5 1-8.5Z"/>',
+	aviso: '<path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4.5M12 17.2h.01"/>',
+	externo: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+	cerrar: '<path d="M6 6l12 12M18 6 6 18"/>',
+	chevron: '<path d="m6 9 6 6 6-6"/>',
+	atras: '<path d="m15 6-6 6 6 6"/>',
+	adelante: '<path d="m9 6 6 6-6 6"/>',
+	play: '<path d="M7 4.5v15l12-7.5L7 4.5Z"/>',
+	pausa: '<path d="M8 5v14M16 5v14"/>'
+};
+function icono(nombre, clase = '') {
+	return `<svg class="ico${clase ? ' ' + clase : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONOS[nombre] || ''}</svg>`;
+}
+
 /* ---------- utilidades ---------- */
 
 function escHtml(s) {
@@ -154,8 +175,44 @@ const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 function menosMovimiento() {
 	return mqReduce.matches;
 }
-function encuadrar(bounds, opts) {
-	map.fitBounds(bounds, { ...opts, animate: !menosMovimiento() });
+/* Hueco libre del mapa en escritorio: lo que no tapan la cabecera, el panel de
+   capas, los paneles de la derecha y la barra de tiempo. Devuelve los márgenes
+   [x, y] de arriba-izquierda y abajo-derecha, para que fichas y encuadres caigan
+   en la parte visible y no debajo de un panel. En móvil no hay paneles fijos. */
+function margenesMapa(extra = 0) {
+	const m = { tl: [extra, extra], br: [extra, extra] };
+	if (window.matchMedia('(max-width: 720px)').matches) return m;
+	const caja = id => {
+		const e = document.getElementById(id);
+		if (!e || !e.offsetParent) return null;
+		const r = e.getBoundingClientRect();
+		return r.width && r.height ? r : null;
+	};
+	const vw = window.innerWidth,
+		vh = window.innerHeight;
+	const top = caja('topbar'),
+		capas = caja('layersPanel'),
+		der = caja('rightPanels'),
+		barra = caja('timebar');
+	if (top) m.tl[1] += Math.round(top.bottom);
+	// el panel de capas solo cuenta si está desplegado (plegado es una pestaña pequeña)
+	if (capas && capas.height > 80) m.tl[0] += Math.round(capas.right);
+	if (der && der.height > 80) m.br[0] += Math.round(vw - der.left);
+	if (barra) m.br[1] += Math.round(vh - barra.top);
+	// en ventanas pequeñas los márgenes no pueden comerse el mapa entero
+	if (vw - m.tl[0] - m.br[0] < 360) m.tl[0] = extra;
+	if (vw - m.tl[0] - m.br[0] < 360) m.br[0] = extra;
+	return m;
+}
+function encuadrar(bounds, opts = {}) {
+	const { padding, ...resto } = opts;
+	const m = margenesMapa(padding ? padding[0] : 0);
+	map.fitBounds(bounds, {
+		...resto,
+		paddingTopLeft: m.tl,
+		paddingBottomRight: m.br,
+		animate: !menosMovimiento()
+	});
 }
 function volarA(latlng, zoom) {
 	if (menosMovimiento()) map.setView(latlng, zoom, { animate: false });

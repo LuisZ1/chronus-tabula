@@ -45,6 +45,9 @@
 	let validacion = null;
 
 	const $e = s => document.querySelector(s);
+	// icono SVG de trazo 1,6 (DESIGN.md: nada de caracteres Unicode como iconos)
+	const icono = d =>
+		`<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 	const clonar = o => JSON.parse(JSON.stringify(o));
 	const sucio = () => trabajo && JSON.stringify(trabajo) !== JSON.stringify(original);
 	// 'paises' son bandos en un conflicto; en eventos, simplemente los países implicados
@@ -389,9 +392,9 @@
 				const acc = document.createElement('div');
 				acc.className = 'ed-acc';
 				acc.innerHTML =
-					`<button type="button" class="sec" data-a="subir" title="Subir"${i ? '' : ' disabled'}>↑</button>` +
-					`<button type="button" class="sec" data-a="bajar" title="Bajar"${i < arr.length - 1 ? '' : ' disabled'}>↓</button>` +
-					'<button type="button" class="peligro" data-a="quitar" title="Quitar">✕</button>';
+					`<button type="button" class="sec" data-a="subir" title="Subir" aria-label="Subir este elemento"${i ? '' : ' disabled'}>${icono('M12 19V5M6 11l6-6 6 6')}</button>` +
+					`<button type="button" class="sec" data-a="bajar" title="Bajar" aria-label="Bajar este elemento"${i < arr.length - 1 ? '' : ' disabled'}>${icono('M12 5v14M6 13l6 6 6-6')}</button>` +
+					`<button type="button" class="peligro" data-a="quitar" title="Quitar" aria-label="Quitar este elemento">${icono('M6 6l12 12M18 6L6 18')}</button>`;
 				acc.addEventListener('click', ev => {
 					const a = ev.target.closest('button') && ev.target.closest('button').dataset.a;
 					if (!a) return;
@@ -770,9 +773,15 @@
 	let mapa = null;
 	let marca = null;
 	function elegirEnMapa(lat, lng, listo) {
-		if (typeof L === 'undefined') return alert('No se ha cargado Leaflet (web/lib/leaflet).');
+		if (typeof L === 'undefined') {
+			const msg = 'No se ha cargado Leaflet (web/lib/leaflet): no se puede elegir en el mapa.';
+			return window.avisar ? window.avisar(msg, 'mal') : alert(msg);
+		}
 		const modal = $e('#edMapaModal');
 		modal.hidden = false;
+		// diálogo modal: foco atrapado, Escape cancela y el foco vuelve al botón que lo abrió
+		const cerrar = () => (window.cerrarDialogo ? window.cerrarDialogo(modal) : (modal.hidden = true));
+		if (window.abrirDialogo) window.abrirDialogo(modal, { alCerrar: () => (modal.hidden = true), foco: $e('#edMapaNo') });
 		let sel = typeof lat === 'number' && typeof lng === 'number' ? [lat, lng] : null;
 		if (!mapa) {
 			mapa = L.map('edMapa', { worldCopyJump: true }).setView([30, 10], 2);
@@ -803,9 +812,9 @@
 		}, 0);
 		$e('#edMapaOk').onclick = () => {
 			if (sel) listo(sel[0], sel[1]);
-			modal.hidden = true;
+			cerrar();
 		};
-		$e('#edMapaNo').onclick = () => (modal.hidden = true);
+		$e('#edMapaNo').onclick = cerrar;
 	}
 
 	/* --- paso 3: revisar (validación + diff) y guardar --- */
@@ -914,6 +923,21 @@
 		irPaso(1);
 	}
 
+	/* Ctrl+S / Cmd+S: el botón principal del paso actual (paso 2: revisar; paso 3:
+	   guardar, si está habilitado). Solo con la pestaña del editor a la vista. */
+	function atajoGuardar(ev) {
+		if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || ev.shiftKey || (ev.key || '').toLowerCase() !== 's') return;
+		const tab = $e('#tab-editor');
+		if (!tab || tab.hidden) return;
+		if (!$e('#edMapaModal').hidden) return;
+		ev.preventDefault(); // nunca el «Guardar página» del navegador en el editor
+		// algunos campos (vínculos) aplican el valor en 'change': salir del campo lo dispara
+		const activo = document.activeElement;
+		if (activo && activo !== document.body && $e('#edForm').contains(activo)) activo.blur();
+		if (!$e('#edPaso2').hidden) $e('#edRevisar').click();
+		else if (!$e('#edPaso3').hidden && !$e('#edGuardar').disabled) $e('#edGuardar').click();
+	}
+
 	/* --- arranque (lo llama cargarTodo() del panel tras iniciar sesión) --- */
 	window.edIniciar = async function () {
 		if (!$e('#editor')) return;
@@ -937,6 +961,7 @@
 					ev.returnValue = '';
 				}
 			});
+			document.addEventListener('keydown', atajoGuardar);
 		}
 		pintarColecciones();
 		irPaso(trabajo ? 2 : 1);

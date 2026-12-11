@@ -90,7 +90,7 @@ function popupHtml(props) {
 		const url = /^https?:/.test(props.wikipedia)
 			? props.wikipedia
 			: `https://en.wikipedia.org/wiki/${encodeURIComponent(props.wikipedia)}`;
-		rows += `<tr><td>${i18n.t('popup.wikipedia')}</td><td><a href="${esc(url)}" target="_blank" rel="noopener">↗</a></td></tr>`;
+		rows += `<tr><td>${i18n.t('popup.wikipedia')}</td><td><a href="${esc(url)}" target="_blank" rel="noopener" aria-label="${esc(i18n.t('popup.wikipedia'))}">${icono('externo')}</a></td></tr>`;
 	}
 
 	// reseña curada guardada en la ficha: si existe, se muestra y NO se descarga el
@@ -214,6 +214,22 @@ function setupWikiOnPopup() {
 	// modal (fondo oscurecido, se cierra con la ✕, tocando fuera, deslizando
 	// hacia abajo, con Escape o con el botón «atrás» del sistema)
 	L.Popup.mergeOptions({ autoPan: !isMobile() });
+	// la ficha se abre en el hueco libre del mapa: sin esto subía hasta quedar
+	// debajo de la cabecera (o de los paneles y la barra de tiempo). Los márgenes
+	// se miden cada vez, porque los paneles se pliegan y la ventana cambia
+	const ajustarLayout = L.Popup.prototype._updateLayout;
+	L.Popup.include({
+		_updateLayout() {
+			if (!isMobile()) {
+				const m = margenesMapa(10);
+				this.options.autoPanPaddingTopLeft = m.tl;
+				this.options.autoPanPaddingBottomRight = m.br;
+				// si la ficha es más alta que el hueco, se desplaza por dentro
+				this.options.maxHeight = Math.max(220, window.innerHeight - m.tl[1] - m.br[1] - 40);
+			}
+			ajustarLayout.call(this);
+		}
+	});
 	map.on('popupopen', e => {
 		const el = e.popup.getElement();
 		if (!el) return;
@@ -371,7 +387,7 @@ function conflictPopupHtml(c, zona) {
 		rows += `<tr><td>${i18n.t('battle.countries')}</td><td>${(c.paises_vis || c.paises).map(esc).join(', ')}</td></tr>`;
 	if (c.bajas) rows += `<tr><td>${i18n.t('battle.casualties')}</td><td>${esc(c.bajas)}</td></tr>`;
 	const wikiRef = refWiki(c.wiki || nombreEs(c));
-	return `<div class="territory-popup war-popup" data-wiki="${esc(wikiRef)}"><h3>🔥 ${esc(nombreTxt(c))}</h3><table>${rows}</table>${c.descripcion ? `<p>${esc(c.descripcion)}</p>` : ''}${fuentesHtml(c)}${avisoDatoHtml()}</div>`;
+	return `<div class="territory-popup war-popup" data-wiki="${esc(wikiRef)}"><h3>${icono('llama')} ${esc(nombreTxt(c))}</h3><table>${rows}</table>${c.descripcion ? `<p>${esc(c.descripcion)}</p>` : ''}${fuentesHtml(c)}${avisoDatoHtml()}</div>`;
 }
 
 /* ---------- batallas y eventos ---------- */
@@ -391,7 +407,7 @@ function battlePopupHtml(c, b) {
 	if (c.bajas) rows += `<tr><td>${i18n.t('battle.casualties')}</td><td>${esc(c.bajas)}</td></tr>`;
 	const desc = [b.descripcion, c.descripcion].filter(Boolean).map(esc).join('<br>');
 	const wikiRef = refWiki(b.wiki || nombreEs(b));
-	return `<div class="territory-popup battle-popup" data-wiki="${esc(wikiRef)}"><h3>⚔️ ${esc(nombreTxt(b))}</h3><table>${rows}</table>${desc ? `<p>${desc}</p>` : ''}${fuentesHtml(b.fuentes ? b : c)}${avisoDatoHtml()}</div>`;
+	return `<div class="territory-popup battle-popup" data-wiki="${esc(wikiRef)}"><h3>${icono('espadas')} ${esc(nombreTxt(b))}</h3><table>${rows}</table>${desc ? `<p>${desc}</p>` : ''}${fuentesHtml(b.fuentes ? b : c)}${avisoDatoHtml()}</div>`;
 }
 
 function eventPopupHtml(ev) {
@@ -404,7 +420,7 @@ function eventPopupHtml(ev) {
 	if (ev.paises && ev.paises.length)
 		rows += `<tr><td>${i18n.t('battle.countries')}</td><td>${(ev.paises_vis || ev.paises).map(esc).join(', ')}</td></tr>`;
 	const wikiRef = refWiki(ev.wiki || nombreEs(ev));
-	const ico = ev.categoria === 'invento' ? '💡' : '⭐';
+	const ico = icono(ev.categoria === 'invento' ? 'bombilla' : 'estrella');
 	return `<div class="territory-popup event-popup" data-wiki="${esc(wikiRef)}"><h3>${ico} ${esc(nombreTxt(ev))}</h3><table>${rows}</table>${ev.descripcion ? `<p>${escHtml(ev.descripcion)}</p>` : ''}${fuentesHtml(ev)}${avisoDatoHtml()}</div>`;
 }
 

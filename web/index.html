@@ -15,8 +15,10 @@
     })();
   </script>
   <link rel="preload" href="lib/fuentes/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="img/lamina/ancho-1492.webp" media="(min-width: 761px)" fetchpriority="high">
+  <!-- mismos tramos que el <picture> de la lámina: ≤760 móvil, ≤1300 medio, resto ancho -->
   <link rel="preload" as="image" href="img/lamina/movil-1492.webp" media="(max-width: 760px)" fetchpriority="high">
+  <link rel="preload" as="image" href="img/lamina/medio-1492.webp" media="(min-width: 761px) and (max-width: 1300px)" fetchpriority="high">
+  <link rel="preload" as="image" href="img/lamina/ancho-1492.webp" media="(min-width: 1301px)" fetchpriority="high">
   <!-- idioma: si no es español, ocultar hasta aplicar la traducción (js/idioma.js); como mucho 1,5 s -->
   <script>
     (function () {
@@ -29,8 +31,8 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/marca.css?v=4">
-  <link rel="stylesheet" href="css/portada.css?v=12">
+  <link rel="stylesheet" href="css/marca.css?v=5">
+  <link rel="stylesheet" href="css/portada.css?v=15">
 </head>
 <body>
 
@@ -47,19 +49,20 @@
     <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
     <symbol id="i-movil" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-externo" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
   </svg>
 
   <a data-i18n="comun.saltar" class="saltar" href="#contenido">Ir al contenido</a>
 
   <header class="cab">
     <div class="cab-in">
-      <a class="marca" href="index.html">Chronus Tabula</a>
+      <a class="marca" href="index.html" aria-current="page">Chronus Tabula</a>
       <nav data-i18n-aria="comun.secciones" class="nav" aria-label="Secciones">
         <a data-i18n="index.menu.leer" href="#leer" class="solo-ancho">Cómo se lee</a>
         <a data-i18n="index.menu.clase" href="#clase" class="solo-ancho">En clase</a>
         <a data-i18n="comun.enlaces.fuentes" href="fuentes.html" class="solo-ancho">Fuentes</a>
         <a data-i18n="comun.enlaces.colaborar" href="colaborar.html" class="solo-ancho">Colaborar</a>
-        <a href="https://github.com/LuisZ1/chronus-tabula" target="_blank" rel="noopener" class="solo-ancho">GitHub ↗</a>
+        <a href="https://github.com/LuisZ1/chronus-tabula" target="_blank" rel="noopener" class="solo-ancho">GitHub<svg class="icono" aria-hidden="true"><use href="#i-externo"/></svg></a>
         <span class="lang-box" data-i18n-no>
           <button type="button" id="langBtn" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu" title="Idioma · Language" aria-label="Idioma · Language"><span class="bandera" aria-hidden="true">🇪🇸</span></button>
           <ul id="langMenu" class="lang-menu" role="listbox" aria-label="Idioma · Language" hidden>
@@ -143,7 +146,7 @@
         <dl class="leyenda-grande">
           <div>
             <dt><span class="muestra estados" aria-hidden="true"></span></dt>
-            <dd><b data-i18n="index.leer.fronteras.titulo">Fronteras</b><span data-i18n="index.leer.fronteras.texto">Cada color es un estado o territorio. Proceden de 106 mapas históricos; entre dos fechas se muestra el último disponible (la barra indica de qué año son las fronteras).</span></dd>
+            <dd><b data-i18n="index.leer.fronteras.titulo">Fronteras</b><span data-i18n="index.leer.fronteras.texto">Cada color es un estado o territorio. Proceden de <span data-cifra="mapas">106</span> mapas históricos; entre dos fechas se muestra el último disponible (la barra indica de qué año son las fronteras).</span></dd>
           </div>
           <div>
             <dt><span data-i18n="index.leer.ejemploNombre" class="rotulo-mapa">Congo Belga</span></dt>
@@ -216,7 +219,7 @@
             <li><svg class="icono" aria-hidden="true"><use href="#i-lupa"/></svg><div><h3 data-i18n="index.controles.buscar.titulo">Buscar</h3><p data-i18n="index.controles.buscar.texto">Un país, una batalla o un suceso, y el mapa va al año y al lugar.</p></div></li>
             <li><svg class="icono" aria-hidden="true"><use href="#i-diana"/></svg><div><h3 data-i18n="index.controles.seguir.titulo">Seguir un territorio</h3><p data-i18n="index.controles.seguir.texto">Fíjalo y observa cómo cambia su extensión con los siglos.</p></div></li>
             <li><svg class="icono" aria-hidden="true"><use href="#i-marcas"/></svg><div><h3 data-i18n="index.controles.capas.titulo">Capas</h3><p data-i18n="index.controles.capas.texto">Muestra u oculta batallas, zonas de guerra, acontecimientos y rótulos.</p></div></li>
-            <li><svg class="icono" aria-hidden="true"><use href="#i-panel"/></svg><div><h3 data-i18n="index.controles.teclado.titulo">Teclado</h3><p data-i18n="index.controles.teclado.texto"><kbd>←</kbd> <kbd>→</kbd> cambian el año; <kbd>Espacio</kbd> reproduce.</p></div></li>
+            <li><svg class="icono" aria-hidden="true"><use href="#i-panel"/></svg><div><h3 data-i18n="index.controles.teclado.titulo">Teclado</h3><p data-i18n="index.controles.teclado.texto"><kbd>←</kbd> <kbd>→</kbd> (o <kbd>,</kbd> <kbd>.</kbd>) cambian el año; <kbd>Espacio</kbd> reproduce; <kbd>/</kbd> busca.</p></div></li>
             <li><svg class="icono" aria-hidden="true"><use href="#i-movil"/></svg><div><h3 data-i18n="index.controles.movil.titulo">En el móvil</h3><p data-i18n="index.controles.movil.texto">Los paneles se abren desde abajo y se cierran deslizando.</p></div></li>
           </ul>
         </details>
@@ -304,6 +307,6 @@
   </footer>
 
   <script src="js/idioma.js?v=2" defer></script>
-  <script src="js/portada.js?v=4" defer></script>
+  <script src="js/portada.js?v=7" defer></script>
 </body>
 </html>
