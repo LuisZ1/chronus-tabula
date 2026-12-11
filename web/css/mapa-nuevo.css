@@ -438,3 +438,14 @@ body.nv.aula #cartelaAnio {
 		width: 320px;
 	}
 }
+
+/* lo elegido en el mapa cuando es un punto o una zona de guerra: un anillo de tinta
+   que no recibe clics (lo de debajo se sigue pudiendo pulsar) */
+.leaflet-marker-icon.nv-anillo {
+	box-sizing: border-box;
+	border: 2.4px solid var(--tinta);
+	border-radius: 50%;
+	background: none;
+	box-shadow: 0 0 0 2px var(--papel);
+	pointer-events: none;
+}
