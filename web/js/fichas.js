@@ -213,7 +213,9 @@ function setupWikiOnPopup() {
 	// en el móvil los globos de Leaflet no caben: la ficha se abre en una hoja
 	// modal (fondo oscurecido, se cierra con la ✕, tocando fuera, deslizando
 	// hacia abajo, con Escape o con el botón «atrás» del sistema)
-	L.Popup.mergeOptions({ autoPan: !isMobile() });
+	// propuesta de nueva interfaz (js/disposicion.js): la ficha va al panel lateral
+	const enPanel = typeof window.fichaEnPanel === 'function';
+	L.Popup.mergeOptions({ autoPan: !isMobile() && !enPanel });
 	// la ficha se abre en el hueco libre del mapa: sin esto subía hasta quedar
 	// debajo de la cabecera (o de los paneles y la barra de tiempo). Los márgenes
 	// se miden cada vez, porque los paneles se pliegan y la ventana cambia
@@ -238,6 +240,13 @@ function setupWikiOnPopup() {
 			const html = cont ? cont.innerHTML : '';
 			map.closePopup(e.popup);
 			abrirHojaFicha(html);
+			return;
+		}
+		if (enPanel) {
+			const cont = el.querySelector('.leaflet-popup-content');
+			const html = cont ? cont.innerHTML : '';
+			map.closePopup(e.popup);
+			window.fichaEnPanel(html, e.popup);
 			return;
 		}
 		cargarExtracto(el, () => e.popup.update());

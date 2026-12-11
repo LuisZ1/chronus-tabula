@@ -157,6 +157,21 @@
 		},
 		"group": {
 			"count": "{n} markers here"
+		},
+		"nv": {
+			"rail": "Map sections",
+			"inicio": "Back to the home page",
+			"mapa": "Map",
+			"panel": "Information",
+			"ficha": "Details",
+			"anio": "This year",
+			"entidades": "Entities",
+			"capas": "Layers",
+			"ocultar": "Hide the panel",
+			"vacioTitulo": "Nothing selected",
+			"vacioTexto": "Click a country, a battle or an event on the map and its details will appear here.",
+			"soltar": "Clear the selection",
+			"ausente": "Not on the map this year: these details are from another moment."
 		}
 	},
 	"index": {

@@ -157,6 +157,21 @@
 		},
 		"group": {
 			"count": "{n} marcas aquí"
+		},
+		"nv": {
+			"rail": "Secciones del mapa",
+			"inicio": "Volver a la portada",
+			"mapa": "Mapa",
+			"panel": "Información",
+			"ficha": "Ficha",
+			"anio": "Este año",
+			"entidades": "Entidades",
+			"capas": "Capas",
+			"ocultar": "Ocultar el panel",
+			"vacioTitulo": "Nada seleccionado",
+			"vacioTexto": "Pulsa un país, una batalla o un acontecimiento del mapa y su ficha aparecerá aquí.",
+			"soltar": "Quitar la selección",
+			"ausente": "No aparece en el mapa de este año: la ficha es de otro momento."
 		}
 	},
 	"index": {

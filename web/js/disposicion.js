@@ -1,0 +1,233 @@
+/* Chronus Tabula — disposicion.js
+   Propuesta de nueva interfaz (mapa-nuevo.html): barra lateral con secciones y
+   panel de información a la derecha. La ficha de lo que se pulsa en el mapa ya
+   no sale en un globo encima del país: se escribe en ese panel.
+   Se carga antes de arranque.js; el resto de módulos no cambia (solo fichas.js
+   pregunta por window.fichaEnPanel al abrirse un globo). */
+
+const NV = {
+	vista: 'ficha',
+	marca: null, // anillo sobre la batalla o el acontecimiento elegido
+	territorio: null, // capa del país elegido (se perfila mientras dure la ficha)
+	clave: null, // de quién depende (SUBJECTO), para volver a encontrarlo cuando cambia el año
+	nombre: null // y el nombre de la pieza pulsada (una metrópoli y sus dominios comparten clave)
+};
+
+const NV_TITULOS = { ficha: 'nv.ficha', anio: 'nv.anio', entidades: 'nv.entidades', capas: 'nv.capas' };
+const NV_GUARDA = 'mapamundi.nv';
+
+function nvTexto(clave, porDefecto) {
+	const t = i18n.t(clave);
+	return t === clave ? porDefecto : t;
+}
+
+/* ---------- secciones del panel ---------- */
+
+function nvPanelAbierto() {
+	return !document.body.classList.contains('sin-panel');
+}
+
+function nvMostrar(vista, { enfocar = false } = {}) {
+	if (!NV_TITULOS[vista]) vista = 'ficha';
+	NV.vista = vista;
+	document.body.classList.remove('sin-panel');
+	document.querySelectorAll('.nv-tab').forEach(b => {
+		const sel = b.dataset.vista === vista;
+		b.setAttribute('aria-selected', sel ? 'true' : 'false');
+		b.tabIndex = sel ? 0 : -1;
+	});
+	document.querySelectorAll('.nv-vista').forEach(v => {
+		v.hidden = v.id !== 'nvVista-' + vista;
+	});
+	// el título lleva su clave: i18n.js lo traduce al cargar el idioma, como al resto
+	const boton = document.getElementById('nvTab-' + vista);
+	const titulo = document.getElementById('nvTitulo');
+	titulo.dataset.i18n = NV_TITULOS[vista];
+	titulo.textContent = nvTexto(NV_TITULOS[vista], boton.querySelector('span').textContent);
+	nvGuardar();
+	if (enfocar) document.getElementById('nvVista-' + vista).focus({ preventScroll: true });
+}
+
+function nvOcultarPanel() {
+	document.body.classList.add('sin-panel');
+	document.querySelectorAll('.nv-tab').forEach(b => b.setAttribute('aria-selected', 'false'));
+	nvGuardar();
+}
+
+function nvGuardar() {
+	try {
+		localStorage.setItem(NV_GUARDA, JSON.stringify({ vista: NV.vista, abierto: nvPanelAbierto() }));
+	} catch (e) {}
+}
+
+/* ---------- la ficha, en el panel ---------- */
+
+function nvQuitarSeleccion() {
+	if (NV.marca) {
+		NV.marca.remove();
+		NV.marca = null;
+	}
+	if (NV.territorio) {
+		resaltarTerritorio(NV.territorio, false);
+		NV.territorio = null;
+	}
+	NV.clave = null;
+	NV.nombre = null;
+}
+
+function nvCerrarFicha() {
+	nvQuitarSeleccion();
+	const caja = document.getElementById('nvFicha');
+	caja.innerHTML = '';
+	caja.hidden = true;
+	document.getElementById('nvFichaVacia').hidden = false;
+	document.getElementById('nvFichaCerrar').hidden = true;
+	document.getElementById('nvTab-ficha').classList.remove('con-dato');
+}
+
+/* la llama fichas.js cuando Leaflet va a abrir un globo: recibe su HTML y el globo */
+window.fichaEnPanel = function (html, popup) {
+	nvQuitarSeleccion();
+	// qué se ha elegido: un territorio se perfila; un punto (batalla, evento) lleva un anillo
+	const origen = popup && popup._source;
+	if (origen && origen.feature && origen.setStyle) {
+		NV.territorio = origen;
+		const p = origen.feature.properties || {};
+		NV.clave = p.SUBJECTO || p.NAME || null;
+		NV.nombre = p.NAME || null;
+		resaltarTerritorio(origen, true);
+	} else if (popup && popup.getLatLng()) {
+		NV.marca = L.circleMarker(popup.getLatLng(), {
+			radius: 15,
+			color: '#14202b',
+			weight: 2.4,
+			fill: false,
+			interactive: false,
+			pane: 'markerPane'
+		}).addTo(map);
+	}
+	const caja = document.getElementById('nvFicha');
+	caja.innerHTML = html;
+	caja.hidden = false;
+	document.getElementById('nvFichaVacia').hidden = true;
+	document.getElementById('nvFichaCerrar').hidden = false;
+	document.getElementById('nvTab-ficha').classList.add('con-dato');
+	// en modo aula no hay panel: la ficha espera en su sección hasta que se salga de él
+	nvMostrar('ficha');
+	document.getElementById('nvVista-ficha').scrollTop = 0;
+	cargarExtracto(caja);
+};
+
+/* al cambiar de año Leaflet vuelve a pintar las fronteras: el país elegido se perfila
+   otra vez y su ficha se reescribe con los datos del año nuevo (gobernante, población…).
+   Así se sigue a un país en el tiempo sin volver a pulsarlo. */
+function nvRepintarSeleccion() {
+	if (!NV.clave || !state.layer) return;
+	// primero la misma pieza (mismo nombre); si ese año no está, otra de la misma entidad
+	let nueva = null,
+		otra = null;
+	state.layer.eachLayer(l => {
+		const p = l.feature && l.feature.properties;
+		if (!p || (p.SUBJECTO || p.NAME) !== NV.clave) return;
+		if (!nueva && p.NAME === NV.nombre) nueva = l;
+		if (!otra) otra = l;
+	});
+	nueva = nueva || otra;
+	NV.territorio = nueva;
+	const caja = document.getElementById('nvFicha');
+	const aviso = caja.querySelector('.nv-ausente');
+	if (nueva) {
+		resaltarTerritorio(nueva, true);
+		const arriba = document.getElementById('nvVista-ficha').scrollTop;
+		caja.innerHTML = popupHtml(nueva.feature.properties);
+		document.getElementById('nvVista-ficha').scrollTop = arriba;
+		cargarExtracto(caja);
+	} else if (!aviso) {
+		// ese año no está en el mapa: la ficha se queda, con el aviso de que es de otro año
+		const p = document.createElement('p');
+		p.className = 'nv-ausente';
+		p.textContent = nvTexto('nv.ausente', 'No aparece en el mapa de este año: la ficha es de otro momento.');
+		caja.prepend(p);
+	}
+}
+
+/* ---------- arranque ---------- */
+
+function nvMontar() {
+	const tabs = Array.from(document.querySelectorAll('.nv-tab'));
+	tabs.forEach(b => {
+		b.addEventListener('click', () => {
+			// pulsar la sección abierta pliega el panel: el mapa gana todo el ancho
+			if (nvPanelAbierto() && NV.vista === b.dataset.vista) nvOcultarPanel();
+			else nvMostrar(b.dataset.vista);
+		});
+		// pestañas verticales: flechas arriba/abajo, Inicio y Fin
+		b.addEventListener('keydown', ev => {
+			const i = tabs.indexOf(b);
+			let j = -1;
+			if (ev.key === 'ArrowDown') j = (i + 1) % tabs.length;
+			else if (ev.key === 'ArrowUp') j = (i - 1 + tabs.length) % tabs.length;
+			else if (ev.key === 'Home') j = 0;
+			else if (ev.key === 'End') j = tabs.length - 1;
+			if (j < 0) return;
+			ev.preventDefault();
+			ev.stopPropagation();
+			nvMostrar(tabs[j].dataset.vista);
+			tabs[j].focus();
+		});
+	});
+	document.getElementById('nvCerrar').addEventListener('click', () => {
+		nvOcultarPanel();
+		document.getElementById('nvTab-' + NV.vista).focus();
+	});
+	document.getElementById('nvFichaCerrar').addEventListener('click', nvCerrarFicha);
+
+	// «/» enfoca el buscador (tiempo.js): si el panel está plegado, se abre antes
+	document.addEventListener(
+		'keydown',
+		ev => {
+			if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+			if (/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+			if (!nvPanelAbierto()) nvMostrar(NV.vista);
+		},
+		true
+	);
+	// Escape, fuera de un campo: quita la selección
+	document.addEventListener('keydown', ev => {
+		if (ev.key !== 'Escape' || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+		if (!document.getElementById('nvFicha').hidden) nvCerrarFicha();
+	});
+
+	let guardado = null;
+	try {
+		guardado = JSON.parse(localStorage.getItem(NV_GUARDA) || 'null');
+	} catch (e) {}
+	// se arranca en «Este año»: con el panel recién abierto es lo que hay que leer
+	nvMostrar(guardado && guardado.vista && guardado.vista !== 'ficha' ? guardado.vista : 'anio');
+	if (guardado && guardado.abierto === false) nvOcultarPanel();
+
+	// el mapa ya no ocupa la ventana entera: cuando su hueco cambia (se pliega el panel,
+	// modo aula, tamaño de la ventana) Leaflet tiene que volver a medirlo
+	const hueco = document.getElementById('map');
+	const esperarMapa = setInterval(() => {
+		if (typeof map === 'undefined' || !map) return;
+		clearInterval(esperarMapa);
+		if ('ResizeObserver' in window) new ResizeObserver(() => map.invalidateSize({ animate: false })).observe(hueco);
+		// cada año nuevo trae una capa de fronteras nueva (state.layer): se mira una vez
+		// por tanda de «layeradd», cuando mapa.js ya la ha guardado
+		let capaVista = null,
+			pendiente = false;
+		map.on('layeradd', () => {
+			if (!NV.clave || pendiente) return;
+			pendiente = true;
+			setTimeout(() => {
+				pendiente = false;
+				if (state.layer === capaVista) return;
+				capaVista = state.layer;
+				nvRepintarSeleccion();
+			}, 0);
+		});
+	}, 100);
+}
+
+nvMontar();
