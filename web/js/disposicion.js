@@ -95,6 +95,8 @@ window.fichaEnPanel = function (html, popup) {
 		const p = origen.feature.properties || {};
 		NV.clave = p.SUBJECTO || p.NAME || null;
 		NV.nombre = p.NAME || null;
+		nvAnioFicha = state.requestedYear;
+		nvCapaFicha = state.layer;
 		resaltarTerritorio(origen, true);
 	} else if (popup && popup.getLatLng()) {
 		NV.marca = L.circleMarker(popup.getLatLng(), {
@@ -150,6 +152,27 @@ function nvRepintarSeleccion() {
 		caja.prepend(p);
 	}
 }
+
+/* La ficha es la del país EN EL AÑO ELEGIDO, y el año cambia más a menudo que el
+   mapa de fronteras (entre 1492 y 1499 el mapa es el mismo; el rey, no). paneles.js
+   repinta «Este año» en cada cambio de año, también al arrastrar la barra: ahí se
+   engancha la ficha. Se espera un instante para no reescribirla en cada paso del arrastre. */
+let nvAnioFicha = null,
+	nvCapaFicha = null,
+	nvEspera = 0;
+const nvPanelAnio = updateYearPanel;
+updateYearPanel = function () {
+	nvPanelAnio.apply(this, arguments);
+	if (!NV.clave) return;
+	clearTimeout(nvEspera);
+	nvEspera = setTimeout(() => {
+		if (!NV.clave) return;
+		if (state.requestedYear === nvAnioFicha && state.layer === nvCapaFicha) return;
+		nvAnioFicha = state.requestedYear;
+		nvCapaFicha = state.layer;
+		nvRepintarSeleccion();
+	}, 120);
+};
 
 /* ---------- arranque ---------- */
 
@@ -213,20 +236,6 @@ function nvMontar() {
 		if (typeof map === 'undefined' || !map) return;
 		clearInterval(esperarMapa);
 		if ('ResizeObserver' in window) new ResizeObserver(() => map.invalidateSize({ animate: false })).observe(hueco);
-		// cada año nuevo trae una capa de fronteras nueva (state.layer): se mira una vez
-		// por tanda de «layeradd», cuando mapa.js ya la ha guardado
-		let capaVista = null,
-			pendiente = false;
-		map.on('layeradd', () => {
-			if (!NV.clave || pendiente) return;
-			pendiente = true;
-			setTimeout(() => {
-				pendiente = false;
-				if (state.layer === capaVista) return;
-				capaVista = state.layer;
-				nvRepintarSeleccion();
-			}, 0);
-		});
 	}, 100);
 }
 
