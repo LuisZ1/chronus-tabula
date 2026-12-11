@@ -167,11 +167,11 @@
 			"anio": "Este año",
 			"entidades": "Entidades",
 			"capas": "Capas",
-			"ocultar": "Ocultar el panel",
 			"vacioTitulo": "Nada seleccionado",
 			"vacioTexto": "Pulsa un país, una batalla o un acontecimiento del mapa y su ficha aparecerá aquí.",
 			"soltar": "Quitar la selección",
-			"ausente": "No aparece en el mapa de este año: la ficha es de otro momento."
+			"ausente": "No aparece en el mapa de este año: la ficha es de otro momento.",
+			"atras": "Volver"
 		}
 	},
 	"index": {

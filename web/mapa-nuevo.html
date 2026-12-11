@@ -13,7 +13,7 @@
   <!-- ?v=N rompe la caché del navegador cuando cambian estilos o lógica: súbelo al tocar css/js -->
   <link rel="stylesheet" href="css/styles.css?v=39">
   <!-- propuesta de rediseño: rejilla de barra lateral, mapa, barra de tiempo y panel -->
-  <link rel="stylesheet" href="css/mapa-nuevo.css?v=3">
+  <link rel="stylesheet" href="css/mapa-nuevo.css?v=4">
   <!-- la propuesta es de escritorio: en pantallas estrechas se abre el mapa actual -->
   <script>if (window.matchMedia("(max-width: 900px)").matches) location.replace("mapa.html" + location.hash);</script>
 </head>
@@ -109,8 +109,8 @@
     </span>
     </div>
     <header class="nv-cab">
+      <button type="button" id="nvAtras" class="mini-btn" hidden data-i18n-title="nv.atras" title="Volver" data-i18n-aria="nv.atras" aria-label="Volver"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg></button>
       <h2 id="nvTitulo">Ficha</h2>
-      <button type="button" id="nvCerrar" class="mini-btn" data-i18n-title="nv.ocultar" title="Ocultar el panel" data-i18n-aria="nv.ocultar" aria-label="Ocultar el panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></button>
     </header>
 
     <div class="nv-vista" id="nvVista-ficha" role="tabpanel" aria-labelledby="nvTab-ficha" tabindex="-1">
@@ -193,7 +193,7 @@
   <script src="js/paneles.js?v=36"></script>
   <script src="js/tiempo.js?v=37"></script>
   <!-- la propuesta: barra lateral y ficha en el panel (antes de arrancar el mapa) -->
-  <script src="js/disposicion.js?v=6"></script>
+  <script src="js/disposicion.js?v=7"></script>
   <script src="js/arranque.js?v=38"></script>
 </body>
 </html>
