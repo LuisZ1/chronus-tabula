@@ -5,22 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chronus Tabula · Administración</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1d1f' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/marca.css?v=4">
+<link rel="stylesheet" href="css/marca.css?v=5">
 <link rel="stylesheet" href="lib/leaflet/leaflet.css">
 <style>
 :root {
   /* alias del panel sobre los tokens comunes de css/marca.css */
   --bg:var(--fondo-alt); --panel:var(--fondo); --ink:var(--tinta); --muted:var(--tinta-2); --line:var(--linea);
   --accent:var(--acento); --bad:var(--mal); --warn:var(--aviso); /* --ok ya viene de marca.css */
-  --okbg:var(--ok-velo); --badbg:var(--mal-velo); --warnbg:var(--aviso-velo); --hover:var(--acento-velo); --code:#ececf0;
+  --okbg:var(--ok-velo); --badbg:var(--mal-velo); --warnbg:var(--aviso-velo); --hover:var(--acento-velo); --code:var(--papel-2);
+  /* ancho del contenido: 1080 px en general; Propuestas y Mapeo, hasta 1600 px (ver body[data-pestana]) */
+  --ancho-panel:1080px;
 }
+body[data-pestana="propuestas"], body[data-pestana="mapeo"] { --ancho-panel:1600px; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 var(--font); padding:0 0 80px; }
-.wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+.wrap { max-width:var(--ancho-panel); margin:0 auto; padding:0 20px; }
 h1 { font-size:28px; font-weight:700; letter-spacing:-0.02em; margin:0; }
 h1 small { font-size:13px; color:var(--muted); font-weight:400; margin-left:10px; }
 h2 { font-size:22px; font-weight:700; letter-spacing:-0.015em; margin:40px 0 10px; }
-a.volver { color:var(--accent); font-size:13px; text-decoration:none; }
+a.volver { color:var(--accent); font-size:13px; text-decoration:none; display:inline-flex; align-items:center; gap:4px; }
+.ico { flex:none; vertical-align:-3px; }
 .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:14px; }
 .stat { background:var(--panel); border:0; border-radius:var(--r-panel); padding:12px 16px; }
 .stat b { display:block; font-size:22px; }
@@ -28,70 +32,135 @@ a.volver { color:var(--accent); font-size:13px; text-decoration:none; }
 .card { background:var(--panel); border:0; border-radius:var(--r-tarjeta); padding:18px 22px; margin-top:12px; }
 .f-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
 .f-head h3 { margin:0; font-size:16px; }
-.pill { font-size:11px; font-weight:600; padding:1px 9px; border-radius:999px; }
+.pill { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; padding:1px 9px; border-radius:var(--r-pill); }
 .p-ok { color:var(--ok); background:var(--okbg); } .p-bad { color:var(--bad); background:var(--badbg); }
 .p-warn { color:var(--warn); background:var(--warnbg); }
 .f-desc { color:var(--muted); font-size:13.5px; margin:4px 0 10px; }
 .f-meta { font-size:12px; color:var(--muted); }
-button { font:600 13px var(--font); color:#fff; background:var(--accent); border:1px solid transparent; border-radius:var(--r-pill); padding:8px 16px; cursor:pointer; transition:transform var(--d-press) var(--ease-out), background-color var(--d-ui) ease; }
+button { display:inline-flex; align-items:center; justify-content:center; gap:6px; font:600 13px var(--font); color:var(--papel); background:var(--accent); border:1px solid transparent; border-radius:var(--r-pill); padding:8px 16px; cursor:pointer; transition:transform var(--d-press) var(--ease-out), background-color var(--d-ui) ease; }
 button:active:not(:disabled) { transform:scale(0.97); }
-@media (hover:hover) and (pointer:fine) { button:hover { filter:brightness(1.1); } }
-button:disabled { opacity:.5; cursor:wait; }
+@media (hover:hover) and (pointer:fine) { button:hover:not(:disabled) { filter:brightness(1.1); } }
+button:disabled { opacity:.5; cursor:not-allowed; }
 button.sec { background:transparent; color:var(--accent); border:1px solid var(--accent); }
 button.peligro { background:transparent; color:var(--bad); border:1px solid var(--bad); }
 label.demo { font-size:12.5px; color:var(--muted); margin-left:8px; }
 .switch { position:relative; display:inline-block; width:38px; height:22px; vertical-align:middle; flex:0 0 38px; }
 .switch input { opacity:0; width:0; height:0; }
-.switch .slider { position:absolute; inset:0; background:#c9c4b8; border-radius:999px; transition:background .15s; cursor:pointer; }
-.switch .slider::before { content:''; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform .15s; box-shadow:0 1px 2px rgba(0,0,0,.25); }
+.switch .slider { position:absolute; inset:0; background:var(--linea); border-radius:var(--r-control); transition:background .15s; cursor:pointer; }
+.switch .slider::before { content:''; position:absolute; width:16px; height:16px; left:3px; top:3px; background:var(--papel); border-radius:var(--r-chip); transition:transform .15s; box-shadow:0 0 0 1px var(--linea-suave); }
 .switch input:checked + .slider { background:var(--ok); }
 .switch input:checked + .slider::before { transform:translateX(16px); }
 .switch input:focus-visible + .slider { outline:2px solid var(--accent); outline-offset:2px; }
 .ajuste { display:flex; align-items:center; gap:10px; margin:10px 0 6px; font-size:13px; }
 .ajuste b { font-weight:600; }
 .acciones { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
-pre.log { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font:12px/1.5 ui-monospace,Consolas,monospace; white-space:pre-wrap; max-height:220px; overflow-y:auto; margin:10px 0 0; }
+pre.log { background:var(--code); border:1px solid var(--line); border-radius:var(--r-control); padding:10px 12px; font:12px/1.5 var(--mono); white-space:pre-wrap; max-height:220px; overflow-y:auto; margin:10px 0 0; }
 table { border-collapse:collapse; width:100%; font-size:13.5px; background:var(--panel); }
-.tbl { border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:10px; overflow-x:auto; }
+.tbl { border:1px solid var(--line); border-radius:var(--r-panel); overflow:hidden; margin-top:10px; overflow-x:auto; }
 th,td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
 th { font-size:11.5px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); }
 tr:last-child td { border-bottom:none; }
 tr.sel { background:var(--hover); }
-td.mono, .mono { font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+td.mono, .mono { font-family:var(--mono); font-size:12px; }
 .filtros { display:flex; gap:8px; align-items:center; margin-top:12px; flex-wrap:wrap; }
-.filtros select { padding:5px 8px; border:1px solid var(--line); border-radius:7px; background:var(--panel); font-size:13px; }
-.payload { display:none; }
-tr.abierta + tr.payload { display:table-row; }
-.payload td { background:var(--code); }
-.payload pre { margin:0; font:11.5px/1.5 ui-monospace,Consolas,monospace; white-space:pre-wrap; max-height:260px; overflow-y:auto; }
+.filtros select, .filtros input[type=search], .campo-buscar { padding:5px 8px; border:1px solid var(--line); border-radius:var(--r-control); background:var(--panel); color:var(--ink); font-size:13px; min-height:32px; }
+.filtros input[type=search] { flex:1 1 200px; min-width:160px; max-width:340px; }
+.filtros .hueco { flex:1 1 0; }
 .vacio { color:var(--muted); padding:14px; }
-#error { display:none; background:var(--badbg); color:var(--bad); border:1px solid var(--bad); border-radius:10px; padding:12px 16px; margin-top:16px; }
+#error { display:none; background:var(--badbg); color:var(--bad); border:1px solid var(--bad); border-radius:var(--r-panel); padding:12px 16px; margin-top:16px; }
 .mini { font-size:12px; color:var(--muted); }
+kbd { font:600 11px/1 var(--mono); padding:2px 5px; border:1px solid var(--line); border-bottom-width:2px; border-radius:var(--r-chip); background:var(--papel); color:var(--ink); }
+/* --- lista de propuestas: maestro-detalle --- */
+#props th .orden { background:none; color:inherit; border:0; border-radius:0; padding:0; font:inherit; letter-spacing:inherit; text-transform:inherit; gap:4px; }
+#props th .orden:active { transform:none; }
+#props th[aria-sort="ascending"] .orden::after { content:''; width:0; height:0; border:4px solid transparent; border-bottom-color:currentColor; margin-top:-4px; }
+#props th[aria-sort="descending"] .orden::after { content:''; width:0; height:0; border:4px solid transparent; border-top-color:currentColor; margin-top:4px; }
+#props tbody tr.fila { cursor:pointer; }
+#props tbody tr.fila.activa { outline:2px solid var(--accent); outline-offset:-2px; }
+#props tbody tr.fila.abierta td { border-bottom-color:transparent; }
+#props td.acc { white-space:nowrap; }
+#props td.acc button { padding:4px 8px; }
+#props .verdet { padding:1px 8px; font-size:11px; }
+.pais-id { margin-left:4px; }
+tr.det-fila > td { background:var(--code); }
+.paginas { display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap; }
+.paginas[hidden] { display:none; }
+.atajos { margin:4px 0 0; }
+.maestro { display:block; }
+.detalle { background:var(--panel); border:1px solid var(--line); border-radius:var(--r-panel); padding:14px 16px; margin-top:10px; }
+.detalle[hidden] { display:none; }
+@media (min-width:1440px) {
+  .maestro { display:grid; grid-template-columns:minmax(0, 1fr) minmax(440px, 40%); gap:16px; align-items:start; }
+  .detalle { position:sticky; top:calc(var(--barra-h, 96px) + var(--props-h, 56px) + 8px); max-height:calc(100vh - var(--barra-h, 96px) - var(--props-h, 56px) - 24px); overflow:auto; }
+}
+/* tabla «campo · actual → propuesto» */
+.det-cab { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+.det-cab code { font-size:12px; color:var(--muted); }
+.det-nota { margin:4px 0 8px; }
+.det-leyenda { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+.det-acc { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 2px; }
+table.diff { font-size:13px; border:1px solid var(--line); }
+table.diff th, table.diff td { padding:5px 8px; }
+table.diff th[scope=row] { text-transform:none; letter-spacing:0; font-size:12.5px; font-weight:600; color:var(--ink); white-space:nowrap; }
+table.diff td.v { word-break:break-word; white-space:pre-wrap; }
+table.diff code { font:11.5px/1.45 var(--mono); }
+.d-vacio { color:var(--muted); }
+.d-k { color:var(--muted); font-size:11.5px; }
+.d-marca { display:inline-block; font:700 10.5px/1 var(--font); letter-spacing:.06em; text-transform:uppercase; padding:3px 5px 2px; border:1px solid currentColor; border-radius:var(--r-chip); white-space:nowrap; }
+.d-anadido .d-marca, .d-nuevo .d-marca { color:var(--ok); }
+.d-cambiado .d-marca { color:var(--aviso); }
+.d-quitado .d-marca { color:var(--mal); }
+.d-igual .d-marca, tr.d-igual td { color:var(--muted); }
+tr.d-anadido td.v-prop, tr.d-nuevo td.v-prop { background:var(--ok-velo); }
+tr.d-cambiado td.v-act { background:var(--mal-velo); }
+tr.d-cambiado td.v-prop { background:var(--aviso-velo); }
+tr.d-quitado td.v-act { background:var(--mal-velo); text-decoration:line-through; }
+table.diff:not(.con-iguales) tr.d-plegada { display:none; }
+.det-json { margin-top:10px; }
+.det-json summary { cursor:pointer; font-size:12.5px; color:var(--muted); }
+.det-json pre { margin:6px 0 0; padding:8px 10px; background:var(--code); border:1px solid var(--line); border-radius:var(--r-control); font:11.5px/1.5 var(--mono); white-space:pre-wrap; max-height:320px; overflow-y:auto; }
+/* --- progreso de ingestas --- */
+.progreso { display:flex; align-items:center; gap:10px; margin-top:8px; }
+.progreso[hidden] { display:none; }
+.progreso progress { flex:1 1 auto; max-width:420px; height:10px; accent-color:var(--ok); }
+.red { margin:6px 0 0; color:var(--aviso); font-weight:600; }
+.red[hidden] { display:none; }
+.caja-cola { margin:8px 0 14px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-panel); }
+/* --- avisos flotantes (no bloquean: sustituyen a alert()) --- */
+.toasts { position:fixed; right:16px; bottom:16px; z-index:300; display:flex; flex-direction:column; gap:8px; width:min(420px, calc(100vw - 32px)); pointer-events:none; }
+.toasts > div { display:flex; flex-direction:column; gap:8px; }
+.toast { pointer-events:auto; display:flex; align-items:flex-start; gap:10px; padding:10px 10px 10px 14px; background:var(--papel); color:var(--ink); border:1px solid var(--line); border-radius:var(--r-panel); box-shadow:var(--sombra-media); font-size:13.5px; line-height:1.45; }
+.toast .t-txt { flex:1 1 auto; white-space:pre-line; word-break:break-word; }
+.toast.ok { border-color:var(--ok); } .toast.ok .t-txt b { color:var(--ok); }
+.toast.mal { border-color:var(--mal); background:var(--mal-velo); color:var(--mal); }
+.toast.aviso { border-color:var(--aviso); background:var(--aviso-velo); color:var(--aviso); }
+.toast button { flex:none; background:none; color:inherit; border:0; padding:2px; border-radius:var(--r-chip); }
 /* --- acceso --- */
 #login { position:fixed; inset:0; z-index:100; background:var(--bg); display:none; align-items:center; justify-content:center; padding:20px; }
 #login.visible { display:flex; }
-.login-card { background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.12); padding:28px 30px; width:340px; max-width:100%; }
+.login-card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r-panel); box-shadow:var(--sombra-media); padding:28px 30px; width:340px; max-width:100%; }
 .login-card h2 { margin:0 0 4px; font-size:20px; }
 .login-card .mini { margin:0 0 16px; display:block; }
 .login-card label { display:block; font-size:12.5px; color:var(--muted); margin:10px 0 4px; }
-.login-card input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:var(--bg); color:var(--ink); }
+.login-card input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:var(--r-control); font-size:14px; background:var(--bg); color:var(--ink); }
 .login-card button { width:100%; margin-top:16px; padding:10px; font-size:14px; }
-#loginError { display:none; margin-top:12px; font-size:12.5px; color:var(--bad); background:var(--badbg); border-radius:8px; padding:8px 10px; }
-#sesion { float:right; font-size:12.5px; color:var(--muted); }
+#loginError { display:none; margin-top:12px; font-size:12.5px; color:var(--bad); background:var(--badbg); border-radius:var(--r-control); padding:8px 10px; }
+#sesion { display:inline-flex; align-items:center; gap:4px; font-size:12.5px; color:var(--muted); }
 #sesion button { padding:4px 12px; font-size:12px; margin-left:8px; }
 /* --- asistente de edición de fichas --- */
 .ed-pasos { display:flex; gap:6px; list-style:none; padding:0; margin:0 0 14px; counter-reset:paso; flex-wrap:wrap; }
-.ed-pasos li { counter-increment:paso; font-size:13px; color:var(--muted); padding:4px 12px 4px 8px; border-radius:999px; border:1px solid var(--line); }
-.ed-pasos li::before { content:counter(paso); display:inline-grid; place-items:center; width:18px; height:18px; margin-right:6px; border-radius:50%; background:var(--line); color:var(--ink); font-size:11px; font-weight:700; }
+.ed-pasos li { counter-increment:paso; font-size:13px; color:var(--muted); padding:4px 12px 4px 8px; border-radius:var(--r-pill); border:1px solid var(--line); }
+.ed-pasos li::before { content:counter(paso); display:inline-grid; place-items:center; width:18px; height:18px; margin-right:6px; border-radius:var(--r-chip); background:var(--line); color:var(--ink); font-size:11px; font-weight:700; vertical-align:-3px; }
 .ed-pasos li.on { color:var(--ink); border-color:var(--accent); font-weight:600; }
-.ed-pasos li.on::before { background:var(--accent); color:#fff; }
-.ed-pasos li.hecho::before { content:'✓'; background:var(--okbg); color:var(--ok); }
-.ed-cols { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+.ed-pasos li.on::before { background:var(--accent); color:var(--papel); }
+/* paso hecho: marca de verificación en SVG (trazo 1,6) como máscara, del color del token */
+.ed-pasos li.hecho::before { content:''; background:var(--ok); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / 16px no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.ed-cols { display:inline-flex; border:1px solid var(--line); border-radius:var(--r-control); overflow:hidden; }
 .ed-cols button { background:transparent; color:var(--ink); border-radius:0; padding:7px 14px; font-weight:500; }
-.ed-cols button.on { background:var(--accent); color:#fff; }
+.ed-cols button.on { background:var(--accent); color:var(--papel); }
 .ed-barra { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
-.ed-barra input[type=search] { flex:1; min-width:180px; padding:7px 10px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:var(--bg); color:var(--ink); }
-#edLista { max-height:420px; overflow-y:auto; border:1px solid var(--line); border-radius:10px; }
+.ed-barra input[type=search] { flex:1; min-width:180px; padding:7px 10px; border:1px solid var(--line); border-radius:var(--r-control); font-size:14px; background:var(--bg); color:var(--ink); }
+#edLista { max-height:420px; overflow-y:auto; border:1px solid var(--line); border-radius:var(--r-panel); }
 .ed-fila { display:grid; grid-template-columns:1fr auto; gap:0 12px; width:100%; text-align:left; background:transparent; color:var(--ink); border-radius:0; border-bottom:1px solid var(--line); padding:8px 12px; font-weight:400; }
 .ed-fila:hover { background:var(--hover); filter:none; }
 .ed-fila b { font-weight:600; } .ed-fila span { color:var(--muted); font-size:12.5px; text-align:right; }
@@ -105,12 +174,12 @@ tr.abierta + tr.payload { display:table-row; }
 .ed-sub label { font-size:11.5px; color:var(--muted); font-weight:600; }
 .req { color:var(--bad); }
 .ed-ayuda { font-size:12px; color:var(--muted); margin:-1px 0 5px; }
-#editor input:not([type=checkbox]):not([type=search]), #editor select, #editor textarea { width:100%; padding:6px 9px; border:1px solid var(--line); border-radius:var(--r-control); font:14px var(--font); background:#fff; color:var(--ink); }
+#editor input:not([type=checkbox]):not([type=search]), #editor select, #editor textarea { width:100%; padding:6px 9px; border:1px solid var(--line); border-radius:var(--r-control); font:14px var(--font); background:var(--papel); color:var(--ink); }
 #editor textarea { resize:vertical; }
 #editor input[readonly] { background:var(--code); color:var(--muted); }
-#editor .ed-json { font:12.5px/1.45 ui-monospace,Consolas,monospace; }
+#editor .ed-json { font:12.5px/1.45 var(--mono); }
 #editor .mal { border-color:var(--bad) !important; }
-.ed-lista { border:1px solid var(--line); border-radius:10px; padding:8px 12px; background:#fff; }
+.ed-lista { border:1px solid var(--line); border-radius:var(--r-panel); padding:8px 12px; background:var(--papel); }
 .ed-lista summary { cursor:pointer; padding:2px 0; }
 .ed-item { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px 10px; align-items:end; padding:10px 0; border-top:1px dashed var(--line); }
 .ed-item:first-child { border-top:0; }
@@ -119,39 +188,39 @@ tr.abierta + tr.payload { display:table-row; }
 .ed-acc { display:flex; gap:4px; justify-content:flex-end; }
 .ed-acc button { padding:4px 9px; }
 .ed-mas { margin:8px 0 2px; }
-.ed-vinc { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fff; }
+.ed-vinc { border:1px solid var(--line); border-radius:var(--r-panel); padding:10px 12px; background:var(--papel); }
 .ed-vfila { grid-template-columns:minmax(200px, 2fr) minmax(220px, 2.4fr) minmax(90px, 1fr) minmax(90px, 1fr) auto; }
 .ed-vfila .ed-sub.ancho { grid-column:auto; }
 .ed-vnom { margin:3px 0 0; min-height:1em; }
 .mal-txt { color:var(--bad); }
 .ed-sug { margin:10px 0 0; }
 .ed-sug-fila { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:6px 0; border-top:1px dashed var(--line); font-size:13px; }
-.ed-vres { margin:10px 0 2px; padding:8px 10px; background:var(--fondo-alt); border-radius:6px; line-height:1.5; }
+.ed-vres { margin:10px 0 2px; padding:8px 10px; background:var(--fondo-alt); border-radius:var(--r-panel); line-height:1.5; }
 @media (max-width: 760px) { .ed-vfila { grid-template-columns:1fr 1fr; } .ed-vfila .ed-sub.ancho { grid-column:1 / -1; } }
 .ed-coord { display:flex; gap:6px; } .ed-coord input { min-width:0; } .ed-coord button { flex:none; padding:5px 10px; }
-.ed-rev { padding:8px 12px; background:var(--code); border-radius:8px; }
+.ed-rev { padding:8px 12px; background:var(--code); border-radius:var(--r-control); }
 .ed-pie { display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:16px; padding-top:12px; border-top:1px solid var(--line); position:sticky; bottom:0; background:var(--panel); }
 /* los botones del pie, todos con la misma altura (primario y secundarios) */
 .ed-pie button { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 18px; }
 .ed-pie-grupo { display:flex; gap:10px; flex-wrap:wrap; }
-.ed-msg { border-radius:9px; padding:9px 13px; margin:8px 0; font-size:13.5px; background:var(--code); }
+.ed-msg { border-radius:var(--r-control); padding:9px 13px; margin:8px 0; font-size:13.5px; background:var(--code); }
 .ed-msg ul { margin:6px 0 0; padding-left:20px; } .ed-msg li { margin:2px 0; }
-.ed-msg.mal { background:var(--badbg); color:var(--bad); } .ed-msg.aviso { background:var(--warnbg); color:#6b4a0c; }
+.ed-msg.mal { background:var(--badbg); color:var(--bad); } .ed-msg.aviso { background:var(--warnbg); color:var(--aviso); }
 .ed-msg.bien { background:var(--okbg); color:var(--ok); }
-#edDiff { margin:10px 0 0; padding:10px 12px; background:#1f2328; color:#d6d9dd; border-radius:9px; font:12px/1.5 ui-monospace,Consolas,monospace; max-height:380px; overflow:auto; white-space:pre; tab-size:2; }
-#edDiff .mas { color:#7ee2a0; } #edDiff .menos { color:#ff9c95; } #edDiff .at { color:#8fb6ff; } #edDiff .f { color:#9aa0a6; }
-#edMapaModal { position:fixed; inset:0; z-index:200; background:rgba(20,22,26,.45); display:flex; align-items:center; justify-content:center; padding:20px; }
+#edDiff { margin:10px 0 0; padding:10px 12px; background:var(--papel-2); color:var(--tinta); border:1px solid var(--line); border-radius:var(--r-panel); font:12px/1.5 var(--mono); max-height:380px; overflow:auto; white-space:pre; tab-size:2; }
+#edDiff .mas { color:var(--ok); background:var(--ok-velo); } #edDiff .menos { color:var(--mal); background:var(--mal-velo); } #edDiff .at { color:var(--oceano); } #edDiff .f { color:var(--tinta-2); }
+#edMapaModal { position:fixed; inset:0; z-index:200; background:color-mix(in srgb, var(--tinta) 45%, transparent); display:flex; align-items:center; justify-content:center; padding:20px; }
 #edMapaModal[hidden] { display:none; }
-.ed-mapa-card { background:var(--panel); border-radius:14px; padding:14px; width:min(760px, 100%); box-shadow:0 10px 40px rgba(0,0,0,.25); }
-#edMapa { height:min(60vh, 460px); border-radius:9px; margin:8px 0; }
-/* --- barra fija y pestañas --- */
-.barra { position:sticky; top:0; z-index:50; background:color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter:var(--desenfoque); backdrop-filter:var(--desenfoque); border-bottom:1px solid var(--linea-suave); }
-.barra-in { max-width:1080px; margin:0 auto; padding:8px 20px 0; }
+.ed-mapa-card { background:var(--panel); border-radius:var(--r-panel); padding:14px; width:min(760px, 100%); box-shadow:var(--sombra-media); }
+.ed-mapa-card h2 { display:inline; font-size:15px; margin:0; letter-spacing:0; }
+#edMapa { height:min(60vh, 460px); border-radius:var(--r-control); margin:8px 0; }
+/* --- barra fija y pestañas: papel opaco, sin cristal (DESIGN.md) --- */
+.barra { position:sticky; top:0; z-index:50; background:var(--bg); border-bottom:1px solid var(--linea-suave); }
+.barra-in { max-width:var(--ancho-panel); margin:0 auto; padding:8px 20px 0; }
 .barra-fila { display:flex; align-items:center; gap:6px 12px; flex-wrap:wrap; min-height:40px; }
 .titulo { font:700 17px/1.2 var(--font); letter-spacing:-0.01em; }
 .barra-der { margin-left:auto; display:flex; align-items:center; gap:14px; font-size:13px; }
 .barra-der .volver { font-size:13px; }
-#sesion { float:none; }
 .avisos { display:flex; gap:8px; flex-wrap:wrap; }
 .aviso-pill { display:inline-flex; align-items:center; gap:8px; min-height:30px; padding:0 6px 0 12px; border-radius:var(--r-pill); font:600 12.5px/1 var(--font); }
 .aviso-pill[hidden] { display:none; }
@@ -166,7 +235,7 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
 .pestanas button[aria-selected="true"] { color:var(--tinta); border-bottom-color:var(--acento); font-weight:600; }
 @media (hover:hover) and (pointer:fine) { .pestanas button:hover { filter:none; color:var(--tinta); } }
 .pestanas button:active:not(:disabled) { transform:none; }
-.badge { display:inline-block; min-width:20px; padding:3px 7px; border-radius:var(--r-pill); background:var(--acento); color:#fff; font:600 11px/1 var(--font); text-align:center; }
+.badge { display:inline-block; min-width:20px; padding:3px 7px; border-radius:var(--r-pill); background:var(--acento); color:var(--papel); font:600 11px/1 var(--font); text-align:center; }
 .badge:empty { display:none; }
 .punto-tab { width:8px; height:8px; border-radius:50%; background:var(--ok); }
 .punto-tab[hidden] { display:none; }
@@ -181,7 +250,7 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
 </head>
 <body>
 <div id="login">
-  <form class="login-card" id="loginForm">
+  <form class="login-card" id="loginForm" role="dialog" aria-modal="true" aria-labelledby="loginTitulo" aria-describedby="loginSub">
     <h2 id="loginTitulo">Iniciar sesión</h2>
     <span class="mini" id="loginSub">Panel de administración de Chronus Tabula</span>
     <label for="lgUsuario">Usuario</label>
@@ -193,7 +262,7 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
       <input id="lgConfirma" type="password" autocomplete="new-password" minlength="8">
     </div>
     <button id="lgBtn" type="submit">Entrar</button>
-    <div id="loginError"></div>
+    <div id="loginError" role="alert"></div>
   </form>
 </div>
 
@@ -204,10 +273,10 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
     <div class="barra-fila">
       <span class="titulo">Panel de administración</span><span class="mini">Chronus Tabula</span>
       <span class="avisos" id="avisos">
-        <span class="aviso-pill vivo" id="avIngesta" hidden><span class="punto" aria-hidden="true"></span><button type="button" class="enlace" id="avIngestaTxt" title="Ver la ingesta en la pestaña Fuentes"></button><button type="button" class="peligro mini-b" id="avDetener">⏹ Detener</button></span>
+        <span class="aviso-pill vivo" id="avIngesta" hidden><span class="punto" aria-hidden="true"></span><button type="button" class="enlace" id="avIngestaTxt" title="Ver la ingesta en la pestaña Fuentes"></button><button type="button" class="peligro mini-b" id="avDetener" data-ico="detener">Detener</button></span>
         <button type="button" class="aviso-pill pendiente" id="avAprobadas" hidden title="Hay cambios aprobados que aún no se han escrito en datos/"></button>
       </span>
-      <span class="barra-der"><a class="volver" href="/">Ver el mapa ↗</a><span id="sesion"></span></span>
+      <span class="barra-der"><a class="volver" href="/">Ver el mapa <span data-ico="externo"></span></a><span id="sesion"></span></span>
     </div>
     <nav class="pestanas" role="tablist" aria-label="Secciones del panel">
       <button type="button" role="tab" id="tb-propuestas" aria-controls="tab-propuestas" data-tab="propuestas">Propuestas <span class="badge" id="bgPropuestas"></span></button>
@@ -219,26 +288,48 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
 </header>
 
 <div class="wrap">
-  <div id="error">No se puede contactar con la API. Arranca el servidor con <code>python api/servidor.py</code> y abre este panel en <code>http://localhost:9000/admin.html</code>.</div>
+  <div id="error" role="alert">No se puede contactar con la API. Arranca el servidor con <code>python api/servidor.py</code> y abre este panel en <code>http://localhost:9000/admin.html</code>.</div>
 
   <section class="pestana" id="tab-propuestas" role="tabpanel" aria-labelledby="tb-propuestas" hidden>
     <h2>Cola de propuestas</h2>
     <p class="mini">Lo que traen los conectores de «Fuentes»: revisa cada dato, apruébalo o recházalo y exporta lo aprobado a <code>datos/</code>.</p>
-    <div class="filtros barra-props">
-      <select id="fEstado">
+    <div class="filtros barra-props" id="barraProps">
+      <select id="fEstado" aria-label="Estado de las propuestas">
         <option value="pendiente">pendientes</option>
         <option value="aprobada">aprobadas</option>
         <option value="rechazada">rechazadas</option>
         <option value="exportada">exportadas</option>
       </select>
-      <button class="sec" id="btnAprobarSel">Aprobar seleccionadas</button>
-      <button class="peligro" id="btnRechazarSel">Rechazar seleccionadas</button>
+      <select id="fTipo" aria-label="Filtrar por tipo"><option value="">todos los tipos</option></select>
+      <select id="fFuente" aria-label="Filtrar por fuente"><option value="">todas las fuentes</option></select>
+      <input type="search" id="fBuscar" placeholder="Buscar país, nombre o resumen…" aria-label="Buscar propuestas por país, nombre o resumen" autocomplete="off">
+      <span class="mini" id="propCuenta" aria-live="polite"></span>
+      <span class="hueco"></span>
+      <button class="sec" id="btnAprobarSel" disabled>Aprobar (0)</button>
+      <button class="peligro" id="btnRechazarSel" disabled>Rechazar (0)</button>
       <button id="btnExportar">Exportar aprobadas a historia.json</button>
       <button class="sec" id="btnDepurar" title="Rechaza automáticamente las propuestas de batalla pendientes cuyas coordenadas caen lejos del teatro de operaciones de su conflicto (asignación errónea por año+país)">Depurar geografía</button>
     </div>
-    <div class="tbl"><table id="props"><thead><tr>
-      <th><input type="checkbox" id="selTodas"></th><th>#</th><th>Tipo</th><th>País</th><th>Resumen (dato mapeado)</th><th>Fuente</th><th></th>
-    </tr></thead><tbody></tbody></table></div>
+    <p class="mini atajos" id="propAtajos">Teclado: <kbd>J</kbd>/<kbd>K</kbd> o flechas arriba/abajo mueven la fila activa · <kbd>Espacio</kbd>/<kbd>Intro</kbd> abre el detalle · <kbd>A</kbd> aprueba · <kbd>R</kbd> rechaza · <kbd>X</kbd> marca la fila.</p>
+    <div class="maestro">
+      <div class="maestro-lista">
+        <div class="tbl"><table id="props"><thead><tr>
+          <th><input type="checkbox" id="selTodas" aria-label="Marcar todas las filas visibles"></th>
+          <th aria-sort="none"><button type="button" class="orden" data-k="id">#</button></th>
+          <th aria-sort="none"><button type="button" class="orden" data-k="tipo">Tipo</button></th>
+          <th aria-sort="ascending"><button type="button" class="orden" data-k="pais">País</button></th>
+          <th aria-sort="none"><button type="button" class="orden" data-k="resumen">Resumen (dato mapeado)</button></th>
+          <th aria-sort="none"><button type="button" class="orden" data-k="fuente">Fuente</button></th>
+          <th><span class="mini">Acción</span></th>
+        </tr></thead><tbody></tbody></table></div>
+        <nav class="paginas" id="propPaginas" aria-label="Páginas de propuestas" hidden>
+          <button type="button" class="sec" id="pagAnt">Anterior</button>
+          <span class="mini" id="pagTxt"></span>
+          <button type="button" class="sec" id="pagSig">Siguiente</button>
+        </nav>
+      </div>
+      <aside class="detalle" id="propDetalle" aria-label="Detalle de la propuesta" hidden></aside>
+    </div>
     <pre class="log" id="logExport" style="display:none"></pre>
   </section>
 
@@ -246,14 +337,14 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
     <h2>Asistente de edición de fichas</h2>
     <p class="mini">Edita un país, conflicto, evento o territorio con un formulario, sin tocar el JSON. Al guardar, el servidor
     valida la ficha contra <code>schema/</code>, la escribe en <code>datos/</code> en formato canónico y recompila el mapa.
-    Después revisa el cambio con <code>git diff</code>, haz commit y abre un pull request.</p>
+    Después revisa el cambio con <code>git diff</code>, haz commit y abre un pull request. Atajo: <kbd>Ctrl</kbd>+<kbd>S</kbd> revisa o guarda.</p>
     <div class="card" id="editor">
       <ol class="ed-pasos" id="edPasos"><li class="on">Elegir ficha</li><li>Editar</li><li>Revisar y guardar</li></ol>
 
       <div id="edPaso1">
         <div class="ed-barra">
           <div class="ed-cols" id="edCols"></div>
-          <input type="search" id="edBuscar" placeholder="Buscar por nombre, año o fichero…" autocomplete="off">
+          <input type="search" id="edBuscar" placeholder="Buscar por nombre, año o fichero…" autocomplete="off" aria-label="Buscar fichas">
           <span class="mini" id="edCuenta"></span>
           <button type="button" id="edNueva">+ Nuevo país</button>
         </div>
@@ -269,7 +360,7 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
         <datalist id="edEntidadesList"></datalist>
         <div class="ed-pie">
           <button type="button" class="sec" id="edVolver">← Elegir otra ficha</button>
-          <button type="button" id="edRevisar">Revisar cambios →</button>
+          <button type="button" id="edRevisar" aria-keyshortcuts="Control+S Meta+S" title="Ctrl+S">Revisar cambios →</button>
         </div>
       </div>
 
@@ -279,7 +370,7 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
         <div class="ed-pie">
           <div class="ed-pie-grupo"><button type="button" class="sec" id="edEditar">← Seguir editando</button>
           <button type="button" class="sec" id="edOtra">Elegir otra ficha</button></div>
-          <button type="button" id="edGuardar" disabled>Guardar en datos/</button>
+          <button type="button" id="edGuardar" disabled aria-keyshortcuts="Control+S Meta+S" title="Ctrl+S">Guardar en datos/</button>
         </div>
       </div>
     </div>
@@ -289,19 +380,21 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
   <section class="pestana" id="tab-fuentes" role="tabpanel" aria-labelledby="tb-fuentes" hidden>
     <h2>Fuentes externas</h2>
     <p class="mini">Cada actualización descarga de la fuente, mapea a nuestro formato y deja <strong>propuestas</strong> en la cola de abajo. Nada toca <code>datos/</code> sin tu aprobación. «Demo» prueba el circuito sin conexión.</p>
-    <div id="colaBox" style="margin:8px 0 14px; padding:10px 12px; border:1px solid var(--line,#ddd); border-radius:8px;">
+    <div id="colaBox" class="caja-cola">
       <div class="acciones" style="margin-top:0">
-        <button id="btnCola">▶ Ejecutar todo en cola</button>
-        <button id="btnColaCero" class="sec" hidden title="Olvidar la cola a medias y empezar por el primer conector">↺ Empezar por el primero</button>
-        <button id="btnDetener" class="peligro" hidden title="Para la ingesta en curso en cuanto termine el país que está consultando; el progreso queda guardado y se puede reanudar">⏹ Detener</button>
+        <button id="btnCola" data-ico="play">Ejecutar todo en cola</button>
+        <button id="btnColaCero" class="sec" hidden title="Olvidar la cola a medias y empezar por el primer conector" data-ico="reiniciar">Empezar por el primero</button>
+        <button id="btnDetener" class="peligro" hidden title="Para la ingesta en curso en cuanto termine el país que está consultando; el progreso queda guardado y se puede reanudar" data-ico="detener">Detener</button>
         <label class="mini"><input type="checkbox" id="colaDemo"> demo</label>
         <span class="mini" id="colaEstado"></span>
       </div>
+      <div class="progreso" id="colaProg" hidden><progress aria-label="Progreso de la cola"></progress><span class="mini prog-txt"></span></div>
+      <p class="mini red" id="colaRed" role="status" hidden></p>
       <div class="ajuste" id="ajusteAlcance">
-        <label class="switch" title="Qué países consulta cada conector (afecta a la cola y a los botones «Actualizar»)"><input type="checkbox" id="soloNuevos" checked><span class="slider"></span></label>
+        <label class="switch" title="Qué países consulta cada conector (afecta a la cola y a los botones «Actualizar»)"><input type="checkbox" id="soloNuevos" checked aria-label="Solo países nuevos"><span class="slider"></span></label>
         <span id="soloNuevosTxt"><b>Solo países nuevos desde la última ejecución</b></span>
       </div>
-      <div class="mini" id="colaAyuda">Lanza todos los conectores en serie, sin parar entre uno y otro. Pensado para dejarlo corriendo desatendido durante horas o días: no hay límite práctico de tiempo (tope de seguridad de 7 días por conector). Si algo se queda colgado, <strong>⏹ Detener</strong> para entre país y país guardando el progreso, y la cola se reanuda por el conector en que se quedó, no por el primero. Solo crea propuestas (no exporta nada).</div>
+      <div class="mini" id="colaAyuda">Lanza todos los conectores en serie, sin parar entre uno y otro. Pensado para dejarlo corriendo desatendido durante horas o días: no hay límite práctico de tiempo (tope de seguridad de 7 días por conector). Si algo se queda colgado, <strong>Detener</strong> para entre país y país guardando el progreso, y la cola se reanuda por el conector en que se quedó, no por el primero. Solo crea propuestas (no exporta nada).</div>
       <pre class="log" id="colaLog" style="display:none;margin-top:8px"></pre>
     </div>
     <div id="fuentes"></div>
@@ -312,7 +405,7 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
     <h2>Mapeo país ↔ fuente</h2>
     <p class="mini">Qué identificador usa cada país en cada fuente (campos <code>owid</code> y <code>wikidata</code> de <code>historia.json</code>) y cuántos datos tiene ya. Para ingerir un país nuevo, añádele su identificador en el JSON.</p>
     <div class="filtros">
-      <input id="mapeoBuscar" placeholder="Buscar país…" style="flex:1;min-width:160px;padding:6px 10px;border:1px solid var(--line,#ccc);border-radius:6px;font-size:13px;">
+      <input id="mapeoBuscar" class="campo-buscar" type="search" placeholder="Buscar país…" aria-label="Buscar país en el mapeo" style="flex:1;min-width:160px">
       <span class="mini" id="mapeoCuenta"></span>
     </div>
     <div class="tbl"><table id="mapeo"><thead><tr>
@@ -323,8 +416,8 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
   </section>
 
   <div id="edMapaModal" hidden>
-    <div class="ed-mapa-card">
-      <b>Elige la ubicación</b> <span class="mini" id="edMapaSel"></span>
+    <div class="ed-mapa-card" role="dialog" aria-modal="true" aria-labelledby="edMapaTitulo" aria-describedby="edMapaSel">
+      <h2 id="edMapaTitulo">Elige la ubicación</h2> <span class="mini" id="edMapaSel"></span>
       <div id="edMapa"></div>
       <div class="acciones" style="justify-content:flex-end;display:flex;gap:8px">
         <button type="button" class="sec" id="edMapaNo">Cancelar</button>
@@ -335,11 +428,119 @@ button.aviso-pill.pendiente { background:var(--aviso-velo); color:var(--aviso); 
 
 </div>
 
+<!-- avisos flotantes: los informativos se anuncian con cortesía; los errores, al momento -->
+<div class="toasts">
+  <div id="toastEstado" role="status" aria-live="polite"></div>
+  <div id="toastAlerta" role="alert"></div>
+</div>
+
 <script>
 const $ = s => document.querySelector(s);
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+
+/* --- iconos: SVG de trazo 1,6 (DESIGN.md: nada de emojis ni Unicode como iconos) --- */
+const ICONOS = {
+  usuario: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+  detener: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
+  espera: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  play: '<path d="M7 5l12 7-12 7z"/>',
+  reiniciar: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v5h5"/>',
+  pausa: '<path d="M9 5v14M15 5v14"/>',
+  ok: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
+  externo: '<path d="M7 17L17 7M9 7h8v8"/>'
+};
+function ico(n, tam) {
+  return `<svg class="ico" viewBox="0 0 24 24" width="${tam || 16}" height="${tam || 16}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONOS[n] || ''}</svg>`;
+}
+/* pone icono + texto en un botón (solo si cambia, para no repintar en cada sondeo) */
+function rotular(el, icono, texto) {
+  const clave = (icono || '') + '|' + texto;
+  if (el.dataset.rot === clave) return;
+  el.dataset.rot = clave;
+  el.innerHTML = (icono ? ico(icono) : '') + esc(texto);
+}
+document.querySelectorAll('[data-ico]').forEach(el => {
+  if (el.tagName === 'SPAN' && !el.textContent) el.outerHTML = ico(el.dataset.ico);
+  else rotular(el, el.dataset.ico, el.textContent.trim());
+});
+
+/* --- avisos flotantes (sustituyen a alert(): no bloquean) ---
+   tipo: 'info' | 'ok' | 'aviso' | 'mal'. Los errores van a la región role="alert". */
+function avisar(texto, tipo, ms) {
+  tipo = tipo || 'info';
+  const region = tipo === 'mal' ? $('#toastAlerta') : $('#toastEstado');
+  const t = document.createElement('div');
+  t.className = 'toast ' + tipo;
+  const txt = document.createElement('div');
+  txt.className = 't-txt';
+  txt.textContent = texto;
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'Cerrar aviso');
+  x.innerHTML = ico('cerrar');
+  t.append(txt, x);
+  const quitar = () => t.remove();
+  x.addEventListener('click', quitar);
+  region.appendChild(t);
+  // como mucho 4 a la vista: los más antiguos se van
+  const todos = document.querySelectorAll('.toasts .toast');
+  for (let i = 0; i < todos.length - 4; i++) todos[i].remove();
+  let reloj = setTimeout(quitar, ms || (tipo === 'mal' ? 12000 : 6000));
+  // al pasar el ratón o enfocar el aviso no desaparece
+  t.addEventListener('mouseenter', () => clearTimeout(reloj));
+  t.addEventListener('focusin', () => clearTimeout(reloj));
+  t.addEventListener('mouseleave', () => { reloj = setTimeout(quitar, 4000); });
+  return t;
+}
+window.avisar = avisar;
+
+/* --- diálogos modales: foco atrapado, Escape cierra (si se puede), foco devuelto ---
+   abrirDialogo(contenedor, {cerrable, alCerrar, foco}); cerrarDialogo(contenedor). */
+const dialogos = [];
+const FOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function focables(el) {
+  return [...el.querySelectorAll(FOCABLES)].filter(x => x.getClientRects().length);
+}
+function abrirDialogo(el, op) {
+  op = op || {};
+  if (!dialogos.includes(el)) {
+    el._dlg = { previo: document.activeElement, cerrable: op.cerrable || (() => true), alCerrar: op.alCerrar };
+    dialogos.push(el);
+  }
+  setTimeout(() => { const f = op.foco || focables(el)[0]; if (f) f.focus(); }, 0);
+}
+function cerrarDialogo(el) {
+  const i = dialogos.indexOf(el);
+  if (i < 0) return;
+  dialogos.splice(i, 1);
+  const d = el._dlg || {};
+  el._dlg = null;
+  if (d.alCerrar) d.alCerrar();
+  if (d.previo && document.contains(d.previo) && d.previo.focus) d.previo.focus();
+}
+window.abrirDialogo = abrirDialogo;
+window.cerrarDialogo = cerrarDialogo;
+document.addEventListener('keydown', ev => {
+  const el = dialogos[dialogos.length - 1];
+  if (!el) return;
+  if (ev.key === 'Escape') {
+    ev.preventDefault();
+    if (el._dlg && el._dlg.cerrable()) cerrarDialogo(el);
+    return;
+  }
+  if (ev.key !== 'Tab') return;
+  const fs = focables(el);
+  if (!fs.length) { ev.preventDefault(); return; }
+  const primero = fs[0], ultimo = fs[fs.length - 1];
+  if (!el.contains(document.activeElement)) { ev.preventDefault(); primero.focus(); }
+  else if (ev.shiftKey && document.activeElement === primero) { ev.preventDefault(); ultimo.focus(); }
+  else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primero.focus(); }
+}, true);
 
 /* --- sesión: token en localStorage, cabecera Bearer y manejo de 401 --- */
 let token = null;
+let sesionActiva = false;
 try { token = localStorage.getItem('chronus.token'); } catch (e) {}
 function guardarToken(t) {
   token = t;
@@ -358,6 +559,10 @@ async function api(ruta, opciones) {
 /* --- pantalla de acceso: crear administrador (primera vez) o iniciar sesión --- */
 let modoCrear = false;
 function mostrarLogin(crear) {
+  sesionActiva = false;
+  const caja = $('#login');
+  // ya abierta en el mismo modo (p. ej., un sondeo que reintenta): no robar el foco ni borrar lo escrito
+  if (caja.classList.contains('visible') && modoCrear === crear) return;
   modoCrear = crear;
   $('#loginTitulo').textContent = crear ? 'Crear usuario administrador' : 'Iniciar sesión';
   $('#loginSub').textContent = crear
@@ -367,8 +572,9 @@ function mostrarLogin(crear) {
   $('#lgConfirma').required = crear;
   $('#lgBtn').textContent = crear ? 'Crear y entrar' : 'Entrar';
   $('#loginError').style.display = 'none';
-  $('#login').classList.add('visible');
-  $('#lgUsuario').focus();
+  caja.classList.add('visible');
+  // sin sesión, Escape no la cierra: no hay nada detrás que usar
+  abrirDialogo(caja, { cerrable: () => sesionActiva, alCerrar: () => caja.classList.remove('visible'), foco: $('#lgUsuario') });
 }
 
 $('#loginForm').addEventListener('submit', async ev => {
@@ -385,6 +591,9 @@ $('#loginForm').addEventListener('submit', async ev => {
       body: JSON.stringify({ usuario: $('#lgUsuario').value, password: $('#lgPass').value })
     });
     guardarToken(r.token);
+    sesionActiva = true;
+    $('#lgPass').value = ''; $('#lgConfirma').value = '';
+    cerrarDialogo($('#login'));
     $('#login').classList.remove('visible');
     pintarSesion(r.usuario);
     await cargarTodo();
@@ -396,7 +605,7 @@ $('#loginForm').addEventListener('submit', async ev => {
 
 function pintarSesion(usuario) {
   $('#sesion').innerHTML = usuario
-    ? `👤 ${esc(usuario)} <button class="sec" id="btnSalir">Cerrar sesión</button>` : '';
+    ? `${ico('usuario')}<span>${esc(usuario)}</span> <button class="sec" id="btnSalir">Cerrar sesión</button>` : '';
   const b = $('#btnSalir');
   if (b) b.addEventListener('click', async () => {
     try { await api('/api/auth/salir', { method: 'POST' }); } catch (e) {}
@@ -405,6 +614,7 @@ function pintarSesion(usuario) {
   });
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const normTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /* estado general: ya no es una rejilla de cifras, sino lo que pide acción —
    insignia de pendientes en la pestaña, aviso de aprobadas sin exportar en la
@@ -432,6 +642,8 @@ function abrirPestana(id, conFoco) {
     b.setAttribute('aria-selected', on);
     b.tabIndex = on ? 0 : -1;
   });
+  // el ancho del contenido depende de la pestaña (Propuestas y Mapeo, más anchas)
+  document.body.dataset.pestana = id;
   if (conFoco) $('#tb-' + id).focus();
   try { localStorage.setItem('chronus.pestana', id); } catch (e) {}
   history.replaceState(null, '', '#' + id);
@@ -454,9 +666,14 @@ window.addEventListener('hashchange', () => abrirPestana(location.hash.slice(1))
   const h = location.hash.slice(1);
   abrirPestana(PESTANAS.includes(h) ? h : guardada || 'propuestas');
 })();
-// alto real de la barra (varía con el ancho): la usa la barra de acciones pegajosa
-new ResizeObserver(() => document.documentElement.style.setProperty('--barra-h', $('#barra').offsetHeight + 'px'))
-  .observe($('#barra'));
+// alto real de la barra (varía con el ancho): la usa la barra de acciones pegajosa;
+// el de la barra de acciones, el panel de detalle pegajoso de la vista ancha
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--barra-h', $('#barra').offsetHeight + 'px');
+  document.documentElement.style.setProperty('--props-h', $('#barraProps').offsetHeight + 'px');
+}).observe($('#barra'));
+new ResizeObserver(() => document.documentElement.style.setProperty('--props-h', $('#barraProps').offsetHeight + 'px'))
+  .observe($('#barraProps'));
 $('#avAprobadas').addEventListener('click', () => { $('#fEstado').value = 'aprobada'; abrirPestana('propuestas'); cargarPropuestas(); });
 $('#avIngestaTxt').addEventListener('click', () => abrirPestana('fuentes'));
 $('#avDetener').addEventListener('click', () => $('#btnDetener').click());
@@ -482,22 +699,24 @@ async function cargarFuentes() {
         <h3>${esc(f.nombre)}</h3>
         <span class="pill p-warn">${esc(f.licencia)}</span>
         ${f.ultima ? `<span class="pill ${f.ultima.ok ? 'p-ok' : 'p-bad'}">última: ${esc(f.ultima.fecha)} ${f.ultima.ok ? '· correcta' : '· con errores'}</span>` : '<span class="pill">nunca ejecutada</span>'}
-        ${f.progreso ? `<span class="pill p-warn" title="La ejecución anterior se quedó a medias: la próxima continuará donde lo dejó, sin repetir los países ya consultados.">⏸ a medias: ${f.progreso.hechas}${f.progreso.total ? '/' + f.progreso.total : ''} países — continuará donde se quedó</span>` : ''}
+        ${f.progreso ? `<span class="pill p-warn" title="La ejecución anterior se quedó a medias: la próxima continuará donde lo dejó, sin repetir los países ya consultados.">${ico('pausa', 12)} a medias: ${f.progreso.hechas}${f.progreso.total ? '/' + f.progreso.total : ''} países — continuará donde se quedó</span>` : ''}
         ${(ajustes.consultados || {})[f.id] ? `<span class="pill" title="Países que este conector ya ha consultado alguna vez (registro permanente). Con «solo países nuevos» activado se saltan; con «todos» se vuelven a consultar.">${ajustes.consultados[f.id]} países consultados</span>` : ''}
       </div>
-      <div class="f-desc">${esc(f.descripcion)} · <a href="${esc(f.url)}" target="_blank" rel="noopener">fuente ↗</a></div>
+      <div class="f-desc">${esc(f.descripcion)} · <a href="${esc(f.url)}" target="_blank" rel="noopener">fuente ${ico('externo', 12)}</a></div>
       <div class="acciones">
         <button class="lanzar">${f.progreso ? 'Continuar donde se quedó' : 'Actualizar ahora'}</button>
-        ${f.progreso ? '<button class="peligro reiniciar" title="Olvidar el progreso guardado y lanzar la pila desde el primer país">↺ Empezar de cero</button>' : ''}
+        ${f.progreso ? `<button class="peligro reiniciar" title="Olvidar el progreso guardado y lanzar la pila desde el primer país">${ico('reiniciar')}Empezar de cero</button>` : ''}
         <label class="demo"><input type="checkbox" class="esDemo"> modo demo (sin red)</label>
         ${f.ultima && f.ultima.salida ? '<button class="sec verlog">ver última salida</button>' : ''}
       </div>
+      <div class="progreso" hidden><progress aria-label="Progreso de ${esc(f.nombre)}"></progress><span class="mini prog-txt"></span></div>
+      <p class="mini red" role="status" hidden></p>
       <pre class="log" style="display:none">${f.ultima && f.ultima.salida ? esc(f.ultima.salida) : ''}</pre>
     </div>`).join('');
   document.querySelectorAll('#fuentes .card').forEach(card => {
     const log = card.querySelector('.log');
     const lanzar = async btn => {
-      btn.disabled = true; btn.textContent = '⏳ Lanzando…';
+      btn.disabled = true; rotular(btn, 'espera', 'Lanzando…');
       log.style.display = 'block'; log.textContent = 'lanzando la ingesta…';
       try {
         await api('/api/ingestas/' + card.dataset.f, {
@@ -509,19 +728,22 @@ async function cargarFuentes() {
         // si ya había una ingesta en curso, nos reenganchamos a su progreso
         if (!(await reengancharIngesta())) {
           log.textContent = 'ERROR: ' + e.message;
-          btn.disabled = false; btn.textContent = 'Actualizar ahora';
+          avisar('No se pudo lanzar la ingesta: ' + e.message, 'mal');
+          btn.disabled = false; rotular(btn, null, 'Actualizar ahora');
         }
       }
     };
-    card.querySelector('.lanzar').addEventListener('click', ev => lanzar(ev.target));
+    card.querySelector('.lanzar').addEventListener('click', ev => lanzar(ev.currentTarget));
     const reiniciar = card.querySelector('.reiniciar');
     if (reiniciar) reiniciar.addEventListener('click', async () => {
+      if (!confirm('Empezar de cero olvida por qué país iba esta ingesta y vuelve a consultarlos todos. ¿Continuar?')) return;
       reiniciar.disabled = true;
       try {
         await api('/api/ingestas/' + card.dataset.f + '/reiniciar', { method: 'POST' });
         await lanzar(card.querySelector('.lanzar'));   // pila olvidada: lanzar desde el primer país
       } catch (e) {
         log.style.display = 'block'; log.textContent = 'ERROR al reiniciar: ' + e.message;
+        avisar('No se pudo reiniciar: ' + e.message, 'mal');
         reiniciar.disabled = false;
       }
     });
@@ -537,38 +759,93 @@ function fmtCrono(seg) {
   return Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0');
 }
 
+/* Sondea /api/ingestas/estado hasta que la ingesta termine. Un fallo de red NO
+   corta el seguimiento (la ingesta sigue en el servidor): se reintenta con espera
+   creciente (1,5 s, 3 s, 6 s… hasta 30 s), se avisa en `red` y el log se conserva.
+   alPaso(est) pinta cada estado; devuelve el estado final. */
+async function sondearIngesta(red, alPaso) {
+  let fallos = 0;
+  while (true) {
+    let est;
+    try {
+      est = await api('/api/ingestas/estado');
+    } catch (e) {
+      fallos++;
+      const espera = Math.min(30, 1.5 * 2 ** (fallos - 1));
+      if (red) {
+        red.hidden = false;
+        red.textContent = e.message === 'sesión caducada'
+          ? 'Sesión caducada: inicia sesión para seguir viendo el progreso (la ingesta sigue en el servidor).'
+          : `Conexión perdida, reintentando en ${Math.round(espera)} s… (intento ${fallos}: ${e.message}). La ingesta sigue en el servidor y el log se conserva.`;
+      }
+      await dormir(espera * 1000);
+      continue;
+    }
+    if (fallos) {
+      fallos = 0;
+      if (red) { red.hidden = true; red.textContent = ''; }
+      avisar('Conexión con el servidor recuperada.', 'ok');
+    }
+    alPaso(est);
+    if (est.terminada) return est;
+    await dormir(1500);
+  }
+}
+
+/* «→ (12/340) consultando…»: último país anunciado por el conector en curso
+   (tras la última cabecera ════ de la cola). Devuelve [hechos, total] o null. */
+function progresoPaises(lineas) {
+  for (let i = lineas.length - 1; i >= 0; i--) {
+    if (lineas[i].startsWith('════')) break;
+    const m = /^→ \((\d+)\/(\d+)\)/.exec(lineas[i]);
+    if (m) return [+m[1] - 1, +m[2]];
+  }
+  return null;
+}
+function pintarProgreso(box, hechas, total, texto) {
+  const pr = box.querySelector('progress');
+  box.hidden = false;
+  if (total) { pr.max = total; pr.value = Math.min(hechas, total); }
+  else pr.removeAttribute('value');  // sin datos aún: barra indeterminada
+  box.querySelector('.prog-txt').textContent = texto;
+}
+
+function avisarFin(est, nombre) {
+  if (est.estado === 'detenido') avisar(`${nombre}: detenida. El progreso queda guardado para reanudar.`, 'aviso');
+  else if (est.ok) avisar(`${nombre}: terminada. Revisa las propuestas nuevas.`, 'ok');
+  else avisar(`${nombre}: terminó con errores. Mira el log.`, 'mal');
+}
+
 async function vigilarIngesta(fid) {
   const card = document.querySelector(`#fuentes .card[data-f="${fid}"]`);
   if (!card) return;
   const log = card.querySelector('.log');
   const btn = card.querySelector('.lanzar');
+  const prog = card.querySelector('.progreso');
   document.querySelectorAll('#fuentes .lanzar').forEach(b => b.disabled = true);
   $('#btnCola').disabled = true; log.style.display = 'block'; mostrarDetener(true);
   let inicio = Date.now();
-  while (true) {
-    let est;
-    try { est = await api('/api/ingestas/estado'); }
-    catch (e) { log.textContent += '\nERROR consultando el progreso: ' + e.message; break; }
+  const fin = await sondearIngesta(card.querySelector('.red'), est => {
     if (est.inicio) {
       const t = new Date(est.inicio).getTime();
       if (!isNaN(t)) inicio = t;
     }
     const seg = Math.max(0, Math.round((Date.now() - inicio) / 1000));
     pintarIngestaGlobal(est, seg);
-    btn.textContent = `⏳ Actualizando… ${fmtCrono(seg)}`;
-    const texto = (est.lineas || []).join('\n');
+    rotular(btn, 'espera', `Actualizando… ${fmtCrono(seg)}`);
+    const lineas = est.lineas || [];
+    const p = progresoPaises(lineas);
+    pintarProgreso(prog, p ? p[0] : 0, p ? p[1] : 0, p ? `${p[0]}/${p[1]} países` : 'preparando…');
+    const texto = lineas.join('\n');
     if (log.textContent !== texto) {
       log.textContent = texto || 'arrancando… (la fuente puede tardar en responder)';
       log.scrollTop = log.scrollHeight;
     }
-    if (est.terminada) {
-      if (est.ok === false && est.estado !== 'detenido') log.textContent += '\n✘ la ingesta terminó con errores';
-      log.scrollTop = log.scrollHeight;
-      btn.textContent = 'Actualizar ahora';
-      break;
-    }
-    await new Promise(r => setTimeout(r, 1500));
-  }
+  });
+  if (fin.ok === false && fin.estado !== 'detenido') log.textContent += '\n✘ la ingesta terminó con errores';
+  log.scrollTop = log.scrollHeight;
+  rotular(btn, null, 'Actualizar ahora');
+  avisarFin(fin, `Ingesta «${fid}»`);
   $('#btnCola').disabled = false; mostrarDetener(false); pintarIngestaGlobal(null);
   await Promise.all([cargarEstado(), cargarPropuestas(), cargarFuentes(), cargarAjustes()]);
 }
@@ -600,11 +877,11 @@ function pintarAjustes() {
   const btn = $('#btnCola'), cero = $('#btnColaCero');
   if (pend && pend.length && !btn.disabled) {
     const hechos = (ajustes.cola_total || 0) - pend.length + 1;
-    btn.textContent = `▶ Reanudar cola (${hechos}/${ajustes.cola_total}: ${ajustes.cola_pendiente_nombres[0]})`;
+    rotular(btn, 'play', `Reanudar cola (${hechos}/${ajustes.cola_total}: ${ajustes.cola_pendiente_nombres[0]})`);
     btn.title = 'Hay una cola a medias: continúa por el conector en que se detuvo, que a su vez sigue por el país en que se quedó';
     cero.hidden = false;
   } else if (!btn.disabled) {
-    btn.textContent = '▶ Ejecutar todo en cola'; btn.title = ''; cero.hidden = true;
+    rotular(btn, 'play', 'Ejecutar todo en cola'); btn.title = ''; cero.hidden = true;
   }
 }
 
@@ -618,7 +895,7 @@ $('#soloNuevos').addEventListener('change', async ev => {
   try {
     ajustes = await api('/api/ajustes', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                                           body: JSON.stringify({ solo_nuevos: ev.target.checked }) });
-  } catch (e) { alert('No se pudo guardar el ajuste: ' + e.message); }
+  } catch (e) { avisar('No se pudo guardar el ajuste: ' + e.message, 'mal'); }
   ev.target.disabled = false;
   pintarAjustes(); cargarFuentes();
 });
@@ -626,38 +903,45 @@ $('#soloNuevos').addEventListener('change', async ev => {
 function mostrarDetener(visible) {
   const b = $('#btnDetener');
   b.hidden = !visible;
-  if (visible && b.textContent !== '⏳ Deteniendo…') { b.disabled = false; b.textContent = '⏹ Detener'; }
-  if (!visible) { b.disabled = false; b.textContent = '⏹ Detener'; }
+  if (!visible || b.dataset.deteniendo !== '1') { b.disabled = false; b.dataset.deteniendo = ''; rotular(b, 'detener', 'Detener'); }
 }
 
 $('#btnDetener').addEventListener('click', async ev => {
-  ev.target.disabled = true; ev.target.textContent = '⏳ Deteniendo…';
+  const b = ev.currentTarget;
+  b.disabled = true; b.dataset.deteniendo = '1'; rotular(b, 'espera', 'Deteniendo…');
   try { await api('/api/ingestas/_detener', { method: 'POST' }); }
-  catch (e) { alert('No se pudo pedir la parada: ' + e.message); ev.target.disabled = false; ev.target.textContent = '⏹ Detener'; }
+  catch (e) {
+    avisar('No se pudo pedir la parada: ' + e.message, 'mal');
+    b.disabled = false; b.dataset.deteniendo = ''; rotular(b, 'detener', 'Detener');
+  }
 });
 
 // seguimiento de la cola «ejecutar todo»
 async function vigilarCola() {
-  const btn = $('#btnCola'), log = $('#colaLog'), info = $('#colaEstado');
+  const btn = $('#btnCola'), log = $('#colaLog'), info = $('#colaEstado'), prog = $('#colaProg');
   document.querySelectorAll('#fuentes .lanzar, #fuentes .reiniciar').forEach(b => b.disabled = true);
   btn.disabled = true; $('#btnColaCero').hidden = true; log.style.display = 'block'; mostrarDetener(true);
   let inicio = Date.now();
-  while (true) {
-    let est;
-    try { est = await api('/api/ingestas/estado'); }
-    catch (e) { log.textContent += '\nERROR consultando el progreso: ' + e.message; break; }
+  const fin = await sondearIngesta($('#colaRed'), est => {
     if (est.inicio) { const t = new Date(est.inicio).getTime(); if (!isNaN(t)) inicio = t; }
     const seg = Math.max(0, Math.round((Date.now() - inicio) / 1000));
     pintarIngestaGlobal(est, seg);
     const c = est.cola || {};
-    btn.textContent = est.terminada ? '▶ Ejecutar todo en cola'
-      : est.deteniendo ? `⏳ Deteniendo… ${c.indice || 0}/${c.total || ''}` : `⏳ Ejecutando cola… ${c.indice || 0}/${c.total || ''}`;
+    if (est.terminada) rotular(btn, 'play', 'Ejecutar todo en cola');
+    else rotular(btn, 'espera', `${est.deteniendo ? 'Deteniendo' : 'Ejecutando cola'}… ${c.indice || 0}/${c.total || ''}`);
     info.textContent = est.terminada ? '' : `${fmtCrono(seg)}${c.actual ? ' · ' + c.actual : ''}`;
-    const texto = (est.lineas || []).join('\n');
+    const lineas = est.lineas || [];
+    // la barra avanza por conectores y, dentro de cada uno, por países
+    const p = progresoPaises(lineas);
+    const hechos = Math.max(0, (c.indice || 1) - 1) + (p && p[1] ? p[0] / p[1] : 0);
+    pintarProgreso(prog, hechos, c.total || 0,
+      `conector ${c.indice || 0}/${c.total || '?'}${p ? ` · ${p[0]}/${p[1]} países` : ''}`);
+    const texto = lineas.join('\n');
     if (log.textContent !== texto) { log.textContent = texto || 'arrancando…'; log.scrollTop = log.scrollHeight; }
-    if (est.terminada) { log.scrollTop = log.scrollHeight; break; }
-    await new Promise(r => setTimeout(r, 1500));
-  }
+  });
+  log.scrollTop = log.scrollHeight;
+  prog.hidden = true;
+  avisarFin(fin, 'La cola de ingestas');
   btn.disabled = false; mostrarDetener(false); pintarIngestaGlobal(null);
   await Promise.all([cargarEstado(), cargarPropuestas(), cargarFuentes(), cargarAjustes()]);
 }
@@ -672,7 +956,10 @@ async function lanzarCola(desdeCero) {
     });
     await vigilarCola();
   } catch (e) {
-    if (!(await reengancharIngesta())) { log.textContent = 'ERROR: ' + e.message; btn.disabled = false; pintarAjustes(); }
+    if (!(await reengancharIngesta())) {
+      log.textContent = 'ERROR: ' + e.message; btn.disabled = false; pintarAjustes();
+      avisar('No se pudo lanzar la cola: ' + e.message, 'mal');
+    }
   }
 }
 $('#btnCola').addEventListener('click', () => lanzarCola(false));
@@ -681,7 +968,7 @@ $('#btnColaCero').addEventListener('click', () => lanzarCola(true));
 // mapeo con buscador y «cargar más» (la lista completa es larga: ~260 países)
 let mapeoData = [];
 let mapeoN = 0;
-const MAPEO_PAGINA = 10;
+const MAPEO_PAGINA = 50;
 
 function pintarMapeo() {
   const q = ($('#mapeoBuscar').value || '').trim().toLowerCase();
@@ -709,65 +996,392 @@ async function cargarMapeo() {
   pintarMapeo();
 }
 $('#mapeoBuscar').addEventListener('input', () => { mapeoN = MAPEO_PAGINA; pintarMapeo(); });
-$('#mapeoMas').addEventListener('click', () => { mapeoN += 20; pintarMapeo(); });
+$('#mapeoMas').addEventListener('click', () => { mapeoN += MAPEO_PAGINA; pintarMapeo(); });
+
+/* --- propuestas: lista filtrable, ordenable y paginada en cliente, con detalle
+   «campo · actual → propuesto» (maestro-detalle a partir de 1440 px) --- */
+const PROP_PAGINA = 100;
+const ANCHO = window.matchMedia('(min-width: 1440px)');
+const prop = {
+  estado: null,       // estado cargado (pendiente, aprobada…)
+  todas: [],          // lo que devuelve la API (sin payload)
+  filtradas: [],      // tras filtros y orden
+  pagina: 0,
+  orden: { k: 'pais', dir: 1 },
+  sel: new Set(),     // ids marcados (siempre dentro de las filtradas)
+  activa: null,       // id de la fila activa (teclado / clic)
+  abierta: null,      // id cuyo detalle se ve
+  detalles: new Map() // id → promesa del detalle (caché hasta recargar la lista)
+};
+const COLATOR = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+const CLAVES_ORDEN = {
+  id: p => p.id, tipo: p => p.tipo, pais: p => p.pais_nombre || p.pais,
+  resumen: p => p.resumen, fuente: p => p.fuente
+};
+
+/* familia de la fuente para el filtro: «wikidata:Q123» → «wikidata»,
+   «wikidata:P94:Q5» → «wikidata:P94», «owid:population» → «owid:population» */
+function familiaFuente(f) {
+  const p = String(f || '').split(':');
+  return p.length > 1 && !/^Q\d+$/.test(p[1]) ? p[0] + ':' + p[1] : p[0];
+}
+
+function opcionesFiltro(sel, valores, todas) {
+  const previo = sel.value;
+  const n = {};
+  valores.forEach(v => { n[v] = (n[v] || 0) + 1; });
+  sel.innerHTML = `<option value="">${todas}</option>` +
+    Object.keys(n).sort(COLATOR.compare).map(v => `<option value="${esc(v)}">${esc(v)} (${n[v]})</option>`).join('');
+  sel.value = n[previo] ? previo : '';
+}
 
 async function cargarPropuestas() {
   const estado = $('#fEstado').value;
-  const ps = await api('/api/propuestas?estado=' + estado);
-  $('#props tbody').innerHTML = ps.map(p => `
-    <tr data-id="${p.id}">
-      <td><input type="checkbox" class="sel" ${estado === 'pendiente' ? '' : 'disabled'}></td>
-      <td class="mono">#${p.id}</td><td>${esc(p.tipo)}</td><td>${esc(p.pais)}</td>
-      <td>${esc(p.resumen)} <button class="sec verpayload" style="padding:1px 8px;font-size:11px">datos</button></td>
-      <td class="mono mini">${esc(p.fuente)}</td>
-      <td>${estado === 'pendiente' ? `<button class="sec una" data-a="aprobar">✓</button> <button class="peligro una" data-a="rechazar">✕</button>` : ''}</td>
-    </tr>
-    <tr class="payload"><td colspan="7"><pre>${esc(JSON.stringify(p.payload, null, 2))}</pre></td></tr>`).join('')
-    || `<tr><td colspan="7" class="vacio">no hay propuestas en estado «${esc(estado)}»</td></tr>`;
-
-  document.querySelectorAll('#props .verpayload').forEach(b =>
-    b.addEventListener('click', () => b.closest('tr').classList.toggle('abierta')));
-  document.querySelectorAll('#props .una').forEach(b =>
-    b.addEventListener('click', () => accion([+b.closest('tr').dataset.id], b.dataset.a)));
+  const ps = await api('/api/propuestas?ligero=1&estado=' + encodeURIComponent(estado));
+  if (estado !== prop.estado) { prop.pagina = 0; prop.sel.clear(); prop.abierta = null; prop.activa = null; }
+  prop.estado = estado;
+  ps.forEach(p => {
+    p.familia = familiaFuente(p.fuente);
+    p._txt = normTxt([p.pais, p.pais_nombre, p.resumen, p.tipo, '#' + p.id].join(' '));
+  });
+  prop.todas = ps;
+  prop.detalles.clear();
+  delete $('#propDetalle').dataset.id;  // el panel lateral vuelve a pedir su detalle (pudo cambiar)
+  opcionesFiltro($('#fTipo'), ps.map(p => p.tipo), 'todos los tipos');
+  opcionesFiltro($('#fFuente'), ps.map(p => p.familia), 'todas las fuentes');
+  filtrarPropuestas();
+  pintarPropuestas();
 }
+
+function filtrarPropuestas() {
+  const t = $('#fTipo').value, f = $('#fFuente').value, q = normTxt($('#fBuscar').value.trim());
+  const { k, dir } = prop.orden;
+  const val = CLAVES_ORDEN[k];
+  prop.filtradas = prop.todas
+    .filter(p => (!t || p.tipo === t) && (!f || p.familia === f) && (!q || p._txt.includes(q)))
+    .sort((a, b) => {
+      const va = val(a), vb = val(b);
+      const c = typeof va === 'number' ? va - vb : COLATOR.compare(String(va || ''), String(vb || ''));
+      return (c || a.id - b.id) * dir;
+    });
+  // la selección nunca incluye filas ocultas por los filtros
+  const visibles = new Set(prop.filtradas.map(p => p.id));
+  [...prop.sel].forEach(id => { if (!visibles.has(id)) prop.sel.delete(id); });
+  const paginas = Math.max(1, Math.ceil(prop.filtradas.length / PROP_PAGINA));
+  prop.pagina = Math.min(prop.pagina, paginas - 1);
+}
+
+const paginaActual = () => prop.filtradas.slice(prop.pagina * PROP_PAGINA, (prop.pagina + 1) * PROP_PAGINA);
+const esPendiente = () => prop.estado === 'pendiente';
+
+function pintarPropuestas() {
+  const estado = prop.estado;
+  const filas = paginaActual();
+  const total = prop.todas.length, n = prop.filtradas.length;
+  const enLinea = !ANCHO.matches;  // detalle bajo la fila (estrecho) o en el panel lateral (ancho)
+  $('#props tbody').innerHTML = filas.map(p => `
+    <tr class="fila${prop.sel.has(p.id) ? ' sel' : ''}${p.id === prop.activa ? ' activa' : ''}${p.id === prop.abierta ? ' abierta' : ''}" data-id="${p.id}"${p.id === prop.activa ? ' aria-current="true"' : ''}>
+      <td><input type="checkbox" class="sel" aria-label="Marcar la propuesta #${p.id}"${prop.sel.has(p.id) ? ' checked' : ''}${esPendiente() ? '' : ' disabled'}></td>
+      <td class="mono">#${p.id}</td><td>${esc(p.tipo)}</td>
+      <td>${esc(p.pais_nombre || p.pais)}${p.pais_nombre && p.pais_nombre !== p.pais ? ` <span class="mini mono pais-id">${esc(p.pais)}</span>` : ''}</td>
+      <td>${esc(p.resumen)} <button type="button" class="sec verdet" aria-expanded="${p.id === prop.abierta}">detalle</button></td>
+      <td class="mono mini">${esc(p.fuente)}</td>
+      <td class="acc">${esPendiente() ? `<button type="button" class="sec una" data-a="aprobar" aria-label="Aprobar #${p.id}" title="Aprobar (A)">${ico('ok')}</button> <button type="button" class="peligro una" data-a="rechazar" aria-label="Rechazar #${p.id}" title="Rechazar (R)">${ico('cerrar')}</button>` : ''}</td>
+    </tr>${enLinea && p.id === prop.abierta ? `
+    <tr class="det-fila"><td colspan="7"><div class="det" data-id="${p.id}"></div></td></tr>` : ''}`).join('')
+    || `<tr><td colspan="7" class="vacio">${total ? 'ninguna propuesta coincide con los filtros' : `no hay propuestas en estado «${esc(estado || '')}»`}</td></tr>`;
+
+  // recuento «n de m» y páginas
+  const paginas = Math.max(1, Math.ceil(n / PROP_PAGINA));
+  const desde = n ? prop.pagina * PROP_PAGINA + 1 : 0, hasta = Math.min(n, (prop.pagina + 1) * PROP_PAGINA);
+  $('#propCuenta').textContent = n === total ? `${n} de ${total}` : `${n} de ${total} (filtradas)`;
+  $('#propPaginas').hidden = paginas <= 1;
+  $('#pagTxt').textContent = `Página ${prop.pagina + 1} de ${paginas} · filas ${desde}–${hasta}`;
+  $('#pagAnt').disabled = prop.pagina === 0;
+  $('#pagSig').disabled = prop.pagina >= paginas - 1;
+
+  // orden: aria-sort en la cabecera
+  document.querySelectorAll('#props th .orden').forEach(b => {
+    b.parentElement.setAttribute('aria-sort', b.dataset.k !== prop.orden.k ? 'none' : prop.orden.dir > 0 ? 'ascending' : 'descending');
+  });
+  pintarSeleccion();
+
+  // detalle: en línea (bajo la fila) o en el panel lateral
+  const aside = $('#propDetalle');
+  if (enLinea) {
+    aside.hidden = true; aside.innerHTML = ''; delete aside.dataset.id;
+    const caja = document.querySelector('#props .det');
+    if (caja) pintarDetalle(caja, +caja.dataset.id);
+  } else {
+    const id = prop.abierta || prop.activa;
+    aside.hidden = false;
+    if (!id) { aside.innerHTML = '<div class="vacio">Elige una propuesta (clic o <kbd>J</kbd>/<kbd>K</kbd>) para ver qué cambiaría en <code>datos/</code>.</div>'; delete aside.dataset.id; }
+    else if (aside.dataset.id !== String(id)) { aside.dataset.id = id; pintarDetalle(aside, id); }
+  }
+}
+
+/* recuentos de los botones de lote y estado de «marcar todas» (sobre la página visible) */
+function pintarSeleccion() {
+  const n = prop.sel.size;
+  const ok = esPendiente() && n > 0;
+  $('#btnAprobarSel').textContent = `Aprobar (${n})`;
+  $('#btnRechazarSel').textContent = `Rechazar (${n})`;
+  $('#btnAprobarSel').disabled = !ok;
+  $('#btnRechazarSel').disabled = !ok;
+  const filas = paginaActual();
+  const marcadas = filas.filter(p => prop.sel.has(p.id)).length;
+  const todas = $('#selTodas');
+  todas.disabled = !esPendiente() || !filas.length;
+  todas.checked = !!filas.length && marcadas === filas.length;
+  todas.indeterminate = marcadas > 0 && marcadas < filas.length;
+}
+
+function marcar(id, on) {
+  if (!esPendiente()) return;
+  if (on === undefined) on = !prop.sel.has(id);
+  on ? prop.sel.add(id) : prop.sel.delete(id);
+  const tr = document.querySelector(`#props tr.fila[data-id="${id}"]`);
+  if (tr) { tr.classList.toggle('sel', on); tr.querySelector('input.sel').checked = on; }
+  pintarSeleccion();
+}
+
+/* fila activa: si está en la página visible basta con mover las clases */
+function activar(id, conScroll) {
+  prop.activa = id;
+  const i = prop.filtradas.findIndex(p => p.id === id);
+  const pagina = i < 0 ? prop.pagina : Math.floor(i / PROP_PAGINA);
+  if (pagina !== prop.pagina || ANCHO.matches) {
+    prop.pagina = pagina;
+    pintarPropuestas();
+  } else {
+    document.querySelectorAll('#props tr.fila').forEach(tr => {
+      const on = +tr.dataset.id === id;
+      tr.classList.toggle('activa', on);
+      on ? tr.setAttribute('aria-current', 'true') : tr.removeAttribute('aria-current');
+    });
+  }
+  const tr = document.querySelector(`#props tr.fila[data-id="${id}"]`);
+  if (tr && conScroll) tr.scrollIntoView({ block: 'nearest' });
+}
+
+function moverActiva(d) {
+  const l = prop.filtradas;
+  if (!l.length) return;
+  const i = l.findIndex(p => p.id === prop.activa);
+  const j = i < 0 ? prop.pagina * PROP_PAGINA : Math.max(0, Math.min(l.length - 1, i + d));
+  // en la vista ancha el panel sigue a la fila activa
+  if (ANCHO.matches) prop.abierta = null;
+  activar(l[j].id, true);
+}
+
+function alternarDetalle(id) {
+  if (ANCHO.matches) {
+    prop.abierta = id;
+    activar(id);
+    return;
+  }
+  prop.activa = id;
+  prop.abierta = prop.abierta === id ? null : id;
+  pintarPropuestas();
+}
+
+/* --- detalle: tabla «campo · actual → propuesto» --- */
+const ESTADOS_DIFF = { anadido: 'añadido', cambiado: 'cambiado', igual: 'igual', quitado: 'quitado', nuevo: 'nuevo' };
+
+function detalle(id) {
+  if (!prop.detalles.has(id)) {
+    const pr = api(`/api/propuestas/${id}/actual`);
+    pr.catch(() => prop.detalles.delete(id));  // un fallo no se queda en caché
+    prop.detalles.set(id, pr);
+  }
+  return prop.detalles.get(id);
+}
+
+function fmtValor(v, campo) {
+  if (v === null || v === undefined) return '<span class="d-vacio">—</span>';
+  const anio = /(anio|desde|hasta|lat|lng|año)$/.test(campo || '');
+  const num = (x, k) => (typeof x === 'number' && !/^(anio|desde|hasta|lat|lng)$/.test(k || '') && !anio) ? x.toLocaleString('es-ES') : String(x);
+  if (typeof v === 'number') return esc(num(v));
+  if (typeof v === 'boolean') return v ? 'sí' : 'no';
+  if (typeof v === 'string') return esc(v);
+  if (!Array.isArray(v) && Object.values(v).every(x => x === null || typeof x !== 'object'))
+    return Object.entries(v).map(([k, x]) => `<span class="d-k">${esc(k)}</span> ${esc(num(x, k))}`).join(' · ');
+  return `<code>${esc(JSON.stringify(v))}</code>`;
+}
+
+function htmlDetalle(d) {
+  let filas = d.filas || [];
+  // sin valor actual conocido: cada clave del payload se muestra como «nuevo»
+  if (d.nuevo || !filas.length)
+    filas = Object.entries(d.payload && typeof d.payload === 'object' ? d.payload : { valor: d.payload })
+      .map(([campo, v]) => ({ campo, actual: null, propuesto: v, estado: 'nuevo' }));
+  const n = {};
+  filas.forEach(f => { n[f.estado] = (n[f.estado] || 0) + 1; });
+  // series largas (población): las filas iguales se pliegan
+  const plegar = (n.igual || 0) > 8 && filas.length > 12;
+  const leyenda = ['anadido', 'nuevo', 'cambiado', 'quitado', 'igual'].filter(e => n[e])
+    .map(e => `<span class="d-${e}"><span class="d-marca">${n[e]} ${ESTADOS_DIFF[e]}${n[e] === 1 || e === 'igual' ? '' : 's'}</span></span>`).join('');
+  const acc = d.estado === 'pendiente'
+    ? `<div class="det-acc"><button type="button" class="sec una" data-a="aprobar" data-id="${d.id}">${ico('ok')}Aprobar</button><button type="button" class="peligro una" data-a="rechazar" data-id="${d.id}">${ico('cerrar')}Rechazar</button></div>`
+    : '';
+  return `
+    <div class="det-cab"><b>#${d.id} · ${esc(d.tipo)}</b><span>${esc(d.entidad || d.pais)}</span>${d.destino ? `<code>${esc(d.destino)}</code>` : ''}</div>
+    <div class="mini">${esc(d.resumen || '')} · <span class="mono">${esc(d.fuente || '')}</span> · estado: ${esc(d.estado)}</div>
+    ${d.nota ? `<p class="mini det-nota">${esc(d.nota)}</p>` : ''}
+    ${d.estado === 'exportada' ? '<p class="mini det-nota">Ya exportada: «actual» incluye ya este dato.</p>' : ''}
+    <div class="det-leyenda">${leyenda}</div>
+    <div class="tbl"><table class="diff"><thead><tr><th>Campo</th><th>Actual</th><th>Propuesto</th><th>Cambio</th></tr></thead><tbody>
+    ${filas.map(f => `<tr class="d-${f.estado}${plegar && f.estado === 'igual' ? ' d-plegada' : ''}">
+      <th scope="row">${esc(f.campo)}</th><td class="v v-act">${fmtValor(f.actual, f.campo)}</td>
+      <td class="v v-prop">${fmtValor(f.propuesto, f.campo)}</td><td><span class="d-marca">${ESTADOS_DIFF[f.estado] || esc(f.estado)}</span></td></tr>`).join('')}
+    </tbody></table></div>
+    ${plegar ? `<button type="button" class="sec ver-iguales" aria-expanded="false" style="margin-top:6px">Mostrar las ${n.igual} filas iguales</button>` : ''}
+    ${acc}
+    <details class="det-json"><summary>JSON crudo de la propuesta</summary><pre>${esc(JSON.stringify(d.payload, null, 2))}</pre></details>`;
+}
+
+async function pintarDetalle(caja, id) {
+  caja.dataset.id = id;
+  caja.innerHTML = '<div class="vacio">Cargando la comparación con datos/…</div>';
+  let d;
+  try { d = await detalle(id); }
+  catch (e) {
+    if (caja.dataset.id === String(id)) caja.innerHTML = `<div class="ed-msg mal">No se pudo cargar el detalle de #${id}: ${esc(e.message)}</div>`;
+    return;
+  }
+  if (caja.dataset.id !== String(id) || !document.contains(caja)) return;  // se abrió otra mientras tanto
+  caja.innerHTML = htmlDetalle(d);
+  const ver = caja.querySelector('.ver-iguales');
+  if (ver) ver.addEventListener('click', () => {
+    const t = caja.querySelector('table.diff');
+    const on = t.classList.toggle('con-iguales');
+    ver.setAttribute('aria-expanded', on);
+    ver.textContent = on ? 'Plegar las filas iguales' : `Mostrar las ${t.querySelectorAll('tr.d-igual').length} filas iguales`;
+  });
+}
+
+// clics en la tabla y en el panel: un único manejador por contenedor
+$('#props tbody').addEventListener('click', ev => {
+  const tr = ev.target.closest('tr.fila, tr.det-fila');
+  if (!tr) return;
+  const una = ev.target.closest('.una');
+  if (una) return accion([una.dataset.id ? +una.dataset.id : +tr.dataset.id], una.dataset.a);
+  if (tr.classList.contains('det-fila')) return;
+  const id = +tr.dataset.id;
+  if (ev.target.closest('input.sel')) return marcar(id, ev.target.checked);
+  if (ev.target.closest('.verdet')) return alternarDetalle(id);
+  if (ev.target.closest('a, button, input, summary')) return;
+  if (ANCHO.matches) alternarDetalle(id); else activar(id);
+});
+$('#propDetalle').addEventListener('click', ev => {
+  const una = ev.target.closest('.una');
+  if (una) accion([+una.dataset.id], una.dataset.a);
+});
+document.querySelectorAll('#props th .orden').forEach(b => b.addEventListener('click', () => {
+  prop.orden = { k: b.dataset.k, dir: prop.orden.k === b.dataset.k ? -prop.orden.dir : 1 };
+  filtrarPropuestas(); pintarPropuestas();
+}));
+const alFiltrar = () => { prop.pagina = 0; filtrarPropuestas(); pintarPropuestas(); };
+$('#fTipo').addEventListener('change', alFiltrar);
+$('#fFuente').addEventListener('change', alFiltrar);
+$('#fBuscar').addEventListener('input', alFiltrar);
+$('#pagAnt').addEventListener('click', () => { prop.pagina--; pintarPropuestas(); $('#props').scrollIntoView({ block: 'start' }); });
+$('#pagSig').addEventListener('click', () => { prop.pagina++; pintarPropuestas(); $('#props').scrollIntoView({ block: 'start' }); });
+ANCHO.addEventListener('change', () => pintarPropuestas());
+
+/* atajos de teclado de la lista (no actúan escribiendo en un campo ni con un diálogo abierto) */
+document.addEventListener('keydown', ev => {
+  if ($('#tab-propuestas').hidden || dialogos.length || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
+  const t = ev.target;
+  const campo = t.closest && t.closest('input:not([type=checkbox]), textarea, select, [contenteditable=""], [contenteditable="true"]');
+  if (campo) return;
+  const interactivo = t.closest && t.closest('button, a[href], summary, input');
+  const k = ev.key;
+  if (k === 'j' || k === 'J' || k === 'ArrowDown') moverActiva(1);
+  else if (k === 'k' || k === 'K' || k === 'ArrowUp') moverActiva(-1);
+  else if ((k === ' ' || k === 'Enter') && !interactivo) { if (prop.activa != null) alternarDetalle(prop.activa); else moverActiva(0); }
+  else if (k === 'a' || k === 'A' || k === 'r' || k === 'R') {
+    if (prop.activa == null) return;
+    if (!esPendiente()) { avisar('Solo se pueden aprobar o rechazar propuestas pendientes.', 'aviso'); return; }
+    accion([prop.activa], k.toLowerCase() === 'a' ? 'aprobar' : 'rechazar');
+  }
+  else if (k === 'x' || k === 'X') { if (prop.activa != null) marcar(prop.activa); }
+  else return;
+  ev.preventDefault();
+});
 
 async function accion(ids, accion) {
-  if (!ids.length) return;
-  await api('/api/propuestas/accion', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ ids, accion })
-  });
+  const log = $('#logExport');
+  if (!ids.length) {
+    avisar('No hay ninguna propuesta marcada: marca las casillas de las filas que quieras ' + accion + '.', 'aviso');
+    return;
+  }
+  // en lote se confirma con el recuento; una sola fila va directa (se ve en la tabla)
+  if (ids.length > 1 && !confirm(`¿${accion === 'aprobar' ? 'Aprobar' : 'Rechazar'} ${ids.length} propuestas?`)) return;
+  // tras la acción, la fila activa pasa a la siguiente (la actual sale de «pendientes»)
+  const idx = prop.filtradas.findIndex(p => p.id === prop.activa);
+  try {
+    const r = await api('/api/propuestas/accion', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ ids, accion })
+    });
+    ids.forEach(id => prop.sel.delete(id));
+    if (ids.includes(prop.abierta)) prop.abierta = null;
+    log.style.display = 'none';
+    avisar(`${r.cambiadas} propuesta${r.cambiadas === 1 ? '' : 's'} ${r.estado}${r.cambiadas === 1 ? '' : 's'}` +
+      (ids.length === 1 ? ` (#${ids[0]})` : '') + '.', 'ok', 4000);
+  } catch (e) {
+    avisar('No se pudo ' + accion + ': ' + e.message, 'mal');
+  }
   await Promise.all([cargarEstado(), cargarPropuestas()]);
+  if (prop.activa != null && !prop.filtradas.some(p => p.id === prop.activa) && prop.filtradas.length) {
+    activar(prop.filtradas[Math.min(Math.max(idx, 0), prop.filtradas.length - 1)].id, true);
+  }
 }
-function seleccionadas() {
-  return [...document.querySelectorAll('#props .sel:checked')].map(c => +c.closest('tr').dataset.id);
-}
-$('#btnAprobarSel').addEventListener('click', () => accion(seleccionadas(), 'aprobar'));
-$('#btnRechazarSel').addEventListener('click', () => accion(seleccionadas(), 'rechazar'));
-$('#selTodas').addEventListener('change', e =>
-  document.querySelectorAll('#props .sel:not(:disabled)').forEach(c => c.checked = e.target.checked));
+$('#btnAprobarSel').addEventListener('click', () => accion([...prop.sel], 'aprobar'));
+$('#btnRechazarSel').addEventListener('click', () => accion([...prop.sel], 'rechazar'));
+// «marcar todas» afecta solo a las filas filtradas de la página visible
+$('#selTodas').addEventListener('change', e => {
+  paginaActual().forEach(p => e.target.checked ? prop.sel.add(p.id) : prop.sel.delete(p.id));
+  pintarPropuestas();
+});
 $('#fEstado').addEventListener('change', cargarPropuestas);
 $('#btnDepurar').addEventListener('click', async ev => {
-  ev.target.disabled = true;
+  if (!confirm('Depurar geografía rechaza todas las propuestas pendientes que caen fuera del teatro de su conflicto. ¿Continuar?')) return;
+  const b = ev.currentTarget;
+  b.disabled = true;
   const log = $('#logExport'); log.style.display = 'block'; log.textContent = 'comprobando la geografía de las propuestas…';
   try {
     const r = await api('/api/propuestas/depurar', { method: 'POST' });
-    log.textContent = (r.detalle || []).join('\n') +
-      `\n${r.rechazadas} propuesta(s) rechazadas por caer fuera del teatro de su conflicto (±${r.margen_grados}°), de ${r.pendientes_revisadas} pendientes revisadas.`;
+    const linea = `${r.rechazadas} propuesta(s) rechazadas por caer fuera del teatro de su conflicto (±${r.margen_grados}°), de ${r.pendientes_revisadas} pendientes revisadas.`;
+    log.textContent = (r.detalle || []).join('\n') + '\n' + linea;
+    avisar('Depurar geografía: ' + linea + (r.rechazadas ? ' El detalle está en el log, bajo la tabla.' : ''), r.rechazadas ? 'aviso' : 'ok', 10000);
     await Promise.all([cargarEstado(), cargarPropuestas()]);
-  } catch (e) { log.textContent = 'ERROR: ' + e.message; }
-  ev.target.disabled = false;
+  } catch (e) {
+    log.textContent = 'ERROR: ' + e.message;
+    avisar('Depurar geografía falló: ' + e.message, 'mal');
+  }
+  b.disabled = false;
 });
 
 $('#btnExportar').addEventListener('click', async ev => {
-  ev.target.disabled = true;
+  if (!confirm('Exportar escribe las propuestas aprobadas en los ficheros de datos/. ¿Continuar?')) return;
+  const b = ev.currentTarget;
+  b.disabled = true;
   const log = $('#logExport'); log.style.display = 'block'; log.textContent = 'exportando…';
   try {
     const r = await api('/api/exportar', { method: 'POST' });
     log.textContent = r.salida || '(sin salida)';
+    // la última línea de exportar.py resume el resultado
+    const ultima = (r.salida || '').trim().split('\n').pop() || '';
+    avisar((r.ok ? 'Exportación terminada. ' : 'La exportación falló. ') + ultima + ' (salida completa en el log, bajo la tabla)',
+      r.ok ? 'ok' : 'mal', 12000);
     await Promise.all([cargarEstado(), cargarPropuestas(), cargarMapeo()]);
-  } catch (e) { log.textContent = 'ERROR: ' + e.message; }
-  ev.target.disabled = false;
+  } catch (e) {
+    log.textContent = 'ERROR: ' + e.message;
+    avisar('Exportar falló: ' + e.message, 'mal');
+  }
+  b.disabled = false;
 });
 
 async function cargarTodo() {
@@ -782,6 +1396,7 @@ async function cargarTodo() {
     const a = await api('/api/auth/estado');
     if (!a.configurado) return mostrarLogin(true);      // primera vez: crear administrador
     if (!a.autenticado) return mostrarLogin(false);     // sesión caducada o inexistente
+    sesionActiva = true;
     pintarSesion(a.usuario);
     await cargarTodo();
   } catch (e) {
@@ -798,6 +1413,6 @@ async function cargarTodo() {
 })();
 </script>
 <script src="lib/leaflet/leaflet.js"></script>
-<script src="js/admin-editor.js?v=7"></script>
+<script src="js/admin-editor.js?v=8"></script>
 </body>
 </html>

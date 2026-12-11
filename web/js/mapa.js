@@ -50,6 +50,22 @@ function featureStyle(f, anio = state.colorYear) {
 	};
 }
 
+/* territorio bajo el cursor (o su fila en la leyenda): filete más grueso */
+function resaltarTerritorio(layer, on) {
+	if (!layer || !layer.feature) return;
+	if (on) {
+		layer.setStyle({ weight: 2.4, color: '#14202b' });
+		if (layer.bringToFront) layer.bringToFront();
+	} else layer.setStyle(featureStyle(layer.feature));
+}
+function resaltarPorNombre(nombre, on) {
+	if (!state.layer) return;
+	state.layer.eachLayer(l => {
+		const p = l.feature && l.feature.properties;
+		if (p && (p.SUBJECTO || p.NAME) === nombre) resaltarTerritorio(l, on);
+	});
+}
+
 /* ---------- etiquetas: nombre del reino + escudo de armas ---------- */
 
 const LABEL_MIN_PX = 3500; // área proyectada mínima (px²) para etiquetar
@@ -340,6 +356,17 @@ async function showYear(requestedYear) {
 			style: featureStyle,
 			onEachFeature: (f, layer) => {
 				layer.bindPopup(() => popupHtml(f.properties), { maxWidth: 320 });
+				if (sinDatos(f.properties)) return;
+				// con ratón: el territorio bajo el cursor se perfila y dice su nombre
+				// (los pequeños no llevan rótulo; así se sabe qué se va a abrir)
+				layer.bindTooltip(() => escHtml(nombreVisible(f.properties.NAME, state.shownYear, false) || f.properties.NAME), {
+					sticky: true,
+					direction: 'top',
+					offset: [0, -8],
+					className: 'terr-tip'
+				});
+				layer.on('mouseover', () => resaltarTerritorio(layer, true));
+				layer.on('mouseout', () => resaltarTerritorio(layer, false));
 			}
 		}).addTo(map);
 		state.shownYear = snap;
@@ -357,14 +384,19 @@ async function showYear(requestedYear) {
 	}
 }
 
-function alertBox(msg) {
+/* aviso breve sobre el mapa: error (rojo, con icono) o simple nota informativa */
+let alertTimer;
+function alertBox(msg, error = true) {
 	const el = document.getElementById('loading');
 	el.classList.remove('hidden');
-	el.innerHTML = `<span>⚠️ ${msg}</span>`;
-	setTimeout(() => {
+	el.innerHTML = error
+		? `<span class="aviso-mapa">${icono('aviso')} ${escHtml(msg)}</span>`
+		: `<span class="nota-mapa">${escHtml(msg)}</span>`;
+	clearTimeout(alertTimer);
+	alertTimer = setTimeout(() => {
 		el.classList.add('hidden');
 		el.innerHTML = `<div class="spinner"></div><span data-i18n="ui.loading">${i18n.t('ui.loading')}</span>`;
-	}, 3000);
+	}, 4500);
 }
 
 /* «Fronteras de: …»: el año del mapa de fronteras, que puede ser anterior al

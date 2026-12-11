@@ -20,8 +20,8 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/marca.css?v=4">
-  <link rel="stylesheet" href="css/portada.css?v=12">
+  <link rel="stylesheet" href="css/marca.css?v=5">
+  <link rel="stylesheet" href="css/portada.css?v=15">
 </head>
 <body>
 
@@ -33,6 +33,7 @@
     <symbol id="i-enlace" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
     <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-externo" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
   </svg>
 
   <a data-i18n="comun.saltar" class="saltar" href="#contenido">Ir al contenido</a>
@@ -41,10 +42,11 @@
     <div class="cab-in">
       <a class="marca" href="index.html">Chronus Tabula</a>
       <nav data-i18n-aria="comun.secciones" class="nav" aria-label="Secciones">
-        <a data-i18n="fuentes.menu.porDato" href="#por-dato" class="solo-ancho">Por tipo de dato</a>
-        <a data-i18n="fuentes.menu.obras" href="#obras" class="solo-ancho">Bibliografía y mapas</a>
-        <a data-i18n="fuentes.menu.wikipedia" href="#wikipedia" class="solo-ancho">Wikipedia y Wikidata</a>
+        <a data-i18n="index.menu.leer" href="index.html#leer" class="solo-ancho">Cómo se lee</a>
+        <a data-i18n="index.menu.clase" href="index.html#clase" class="solo-ancho">En clase</a>
+        <a data-i18n="comun.enlaces.fuentes" href="fuentes.html" class="solo-ancho" aria-current="page">Fuentes</a>
         <a data-i18n="comun.enlaces.colaborar" href="colaborar.html" class="solo-ancho">Colaborar</a>
+        <a href="https://github.com/LuisZ1/chronus-tabula" target="_blank" rel="noopener" class="solo-ancho">GitHub<svg class="icono" aria-hidden="true"><use href="#i-externo"/></svg></a>
         <span class="lang-box" data-i18n-no>
           <button type="button" id="langBtn" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu" title="Idioma · Language" aria-label="Idioma · Language"><span class="bandera" aria-hidden="true">🇪🇸</span></button>
           <ul id="langMenu" class="lang-menu" role="listbox" aria-label="Idioma · Language" hidden>
@@ -65,7 +67,7 @@
 
   <main id="contenido">
 
-    <section class="hero corto fu-hero">
+    <section class="hero fu-hero">
       <div class="cont">
         <h1 data-i18n="fuentes.portada.titulo">Fuentes y referencias.</h1>
         <p data-i18n="fuentes.portada.lema" class="lema">Cada dato del mapa dice de dónde sale. Aquí están todas las fuentes consultadas, agrupadas por tipo de fuente y por tipo de dato.</p>
@@ -91,8 +93,18 @@
       <div class="cont">
         <h2 data-i18n="fuentes.obras.titulo">Bibliografía y mapas.</h2>
         <p data-i18n="fuentes.obras.intro" class="intro">Libros, artículos, mapas, bases de datos y webs, cada uno descrito una vez con su autor, su edición y su licencia, y las fichas del mapa que lo citan.</p>
-        <div data-i18n-aria="fuentes.obras.filtro" class="fu-filtros" role="group" aria-label="Filtrar por tipo de fuente" id="filtroTipo"></div>
-        <p class="fu-filtro-dato" id="filtroDato" hidden></p>
+        <!-- índice de grupos: lo pinta js/fuentes.js con el recuento de lo que se ve -->
+        <nav data-i18n-aria="fuentes.obras.indice" class="fu-indice" id="indiceGrupos" aria-label="Grupos de la bibliografía" hidden></nav>
+        <!-- barra pegajosa (≥761 px): filtro por tipo de fuente, buscador de obras y recuento -->
+        <div class="fu-barra">
+          <div data-i18n-aria="fuentes.obras.filtro" class="fu-filtros" role="group" aria-label="Filtrar por tipo de fuente" id="filtroTipo"></div>
+          <div class="fu-buscar" role="search">
+            <label><svg class="icono" aria-hidden="true"><use href="#i-lupa"/></svg><span data-i18n="fuentes.obras.buscar" class="sr">Buscar obras</span>
+              <input type="search" id="buscaObra" autocomplete="off" data-i18n-placeholder="fuentes.obras.buscarPlaceholder" placeholder="Buscar por autor o título…"></label>
+            <span class="fu-total" id="totalObras" aria-live="polite"></span>
+          </div>
+          <p class="fu-filtro-dato" id="filtroDato" hidden></p>
+        </div>
         <div class="fu-obras" id="listaObras" data-i18n-no><p class="nota">Cargando las fuentes…</p></div>
       </div>
     </section>
@@ -136,6 +148,6 @@
   </footer>
 
   <script src="js/idioma.js?v=2" defer></script>
-  <script src="js/fuentes.js?v=3" defer></script>
+  <script src="js/fuentes.js?v=4" defer></script>
 </body>
 </html>

@@ -263,9 +263,16 @@ textarea {
 	text-decoration: none;
 	touch-action: manipulation;
 }
+/* la flecha es un icono de trazo 1,6 (máscara SVG que toma el color del texto) */
 .enlace-flecha::after {
-	content: '→';
-	margin-left: 6px;
+	content: '';
+	flex: none;
+	width: 1.15em;
+	height: 1.15em;
+	margin-left: 4px;
+	background: currentColor;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M14 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M14 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
 	transition: transform var(--d-ui) var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) {

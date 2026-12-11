@@ -82,7 +82,8 @@ async function init() {
 	state.years = anios.sort((a, b) => a - b);
 	LAST_MAP_YEAR = state.years[state.years.length - 1];
 	// años modernos navegables (reproducción y botones ◀ ▶); usan el último mapa
-	for (const vy of [2014, 2020, 2022, MAX_YEAR]) if (!state.years.includes(vy)) state.years.push(vy);
+	// (solo los posteriores al último mapa: uno intermedio pediría un fichero que no existe)
+	for (const vy of [2014, 2020, 2022, MAX_YEAR]) if (vy > LAST_MAP_YEAR && !state.years.includes(vy)) state.years.push(vy);
 	state.years.sort((a, b) => a - b);
 
 	const h = readHash();
@@ -98,12 +99,13 @@ async function init() {
 		worldCopyJump: true,
 		minZoom: 2,
 		maxZoom: 12,
-		zoomControl: true,
+		zoomControl: false, // se añade abajo: en escritorio, arriba a la izquierda va la cartela
 		// movimiento reducido: zoom sin escala animada (el arrastre y el pellizco siguen al dedo)
 		zoomAnimation: !menosMovimiento(),
 		markerZoomAnimation: !menosMovimiento()
 	}).setView(startView.center, startView.zoom);
 	hashApplying = false;
+	L.control.zoom({ position: isMobile() ? 'topleft' : 'bottomleft' }).addTo(map);
 	// en el crédito del mapa, junto a Leaflet: el aviso legal (datos orientativos, licencia)
 	map.attributionControl.addAttribution(
 		`<a href="aviso-legal.html" target="_blank" rel="noopener">${i18n.t('popup.disclaimerMore')}</a>`
@@ -141,6 +143,7 @@ async function init() {
 
 	// cambio móvil↔escritorio (tamaño u orientación): otra escala en la barra
 	updateEdgeLabels();
+	pintarEpocas(); // ahora que se conocen los años con mapa
 	mqMobile.addEventListener('change', () => {
 		navRender(); // el navegador (escritorio) y su ventana; también los extremos
 		actualizarPasoFlechas();
@@ -153,6 +156,10 @@ async function init() {
 	const plegar = () => {
 		lp.classList.toggle('collapsed');
 		lt.setAttribute('aria-expanded', lp.classList.contains('collapsed') ? 'false' : 'true');
+		// se recuerda, como los otros dos paneles
+		try {
+			localStorage.setItem('mapamundi.layers', lp.classList.contains('collapsed') ? 'closed' : 'open');
+		} catch (e) {}
 	};
 	lt.addEventListener('click', plegar);
 	lt.addEventListener('keydown', e => {
@@ -161,7 +168,12 @@ async function init() {
 			plegar();
 		}
 	});
-	if (isMobile()) {
+	let capasCerradas = isMobile();
+	try {
+		const g = localStorage.getItem('mapamundi.layers');
+		if (g && !isMobile()) capasCerradas = g === 'closed';
+	} catch (e) {}
+	if (capasCerradas) {
 		lp.classList.add('collapsed');
 		lt.setAttribute('aria-expanded', 'false');
 	}
@@ -170,6 +182,22 @@ async function init() {
 	requestYear(startYear, { force: true, fromPlay: true });
 	applyPrefs();
 	writeHash();
+
+	// pegar o editar un enlace con el mapa ya abierto: se aplica igual que al cargar
+	// (writeHash usa replaceState, que no dispara este evento: no hay bucle)
+	window.addEventListener('hashchange', () => {
+		const n = readHash();
+		if (!n) return;
+		if (!isNaN(n.lat) && !isNaN(n.lng) && !isNaN(n.zoom)) {
+			hashApplying = true;
+			map.setView([n.lat, n.lng], n.zoom, { animate: false });
+			hashApplying = false;
+		}
+		if (n.follow && paisPorId.has(n.follow)) {
+			if (!state.follow || state.follow.id !== n.follow) setFollow(paisPorId.get(n.follow));
+		} else if (!n.follow && state.follow) setFollow(null);
+		requestYear(n.year, { force: true });
+	});
 }
 
 init();

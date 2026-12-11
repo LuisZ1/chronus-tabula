@@ -3,7 +3,9 @@
    la cartela rueda y el botón abre ese mismo año en el mapa. Al cargar, un
    único empujón 1492 → 1650 → 1492 enseña el gesto (no con «reducir
    movimiento», ni si el visitante ya ha tocado la escala). Además, los botones
-   «Copiar» de los enlaces a momentos. */
+   «Copiar» de los enlaces a momentos, la cifra de mapas (desde data/years.json) y
+   el índice lateral «En esta página» de colaborar.html y aviso-legal.html (que
+   también cargan este script; el resto de bloques se saltan si falta su HTML). */
 (function () {
 	'use strict';
 
@@ -188,6 +190,74 @@
 			document.body.removeChild(ta);
 		});
 	}
+	/* cifras de la portada rellenadas desde datos reales: [data-cifra="mapas"] = nº de
+	   mapas de fronteras, las entradas de data/years.json (1 KB; el mismo fichero que
+	   usa el mapa). Si no carga, se queda la cifra escrita en el HTML. El texto que lo
+	   contiene lo traduce idioma.js (reescribe el HTML), así que se vuelve a rellenar
+	   en cada evento «idioma». */
+	var nMapas = null;
+	function pintarCifras() {
+		if (nMapas == null) return;
+		var texto = nMapas.toLocaleString(window.idioma && window.idioma.lang === 'en' ? 'en' : 'es-ES');
+		Array.prototype.forEach.call(document.querySelectorAll('[data-cifra="mapas"]'), function (el) {
+			el.textContent = texto;
+		});
+	}
+	if (document.querySelector('[data-cifra="mapas"]') && window.fetch) {
+		fetch('data/years.json')
+			.then(function (r) {
+				return r.ok ? r.json() : null;
+			})
+			.then(function (a) {
+				if (Array.isArray(a) && a.length) {
+					nMapas = a.length;
+					pintarCifras();
+				}
+			})
+			.catch(function () {});
+		window.addEventListener('idioma', pintarCifras);
+	}
+
+	/* índice lateral «En esta página» (aviso legal y colaborar, ≥1100 px: el CSS lo
+	   oculta por debajo): marca con aria-current="true" el enlace de la sección que se
+	   está leyendo, la última cuya parte alta ya ha pasado del 50 % de la ventana. Sin
+	   animación propia: las transiciones de color las anula marca.css con «reducir movimiento». */
+	var toc = document.querySelector('.toc');
+	if (toc) {
+		var enlacesToc = Array.prototype.slice.call(toc.querySelectorAll('a[href^="#"]'));
+		var seccionesToc = enlacesToc
+			.map(function (a) {
+				return document.getElementById(a.getAttribute('href').slice(1));
+			})
+			.filter(Boolean);
+		var marcarToc = function (id) {
+			enlacesToc.forEach(function (a) {
+				if (id && a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true');
+				else a.removeAttribute('aria-current');
+			});
+		};
+		// la sección que se lee: la última cuya cabecera ya ha subido por encima del
+		// 40 % de la ventana. Se calcula al desplazar
+		var actualizarToc = function () {
+			var limite = window.innerHeight * 0.4;
+			var actual = null;
+			seccionesToc.forEach(function (s) {
+				var r = s.getBoundingClientRect();
+				if (r.top <= limite && r.bottom > 120) actual = s.id;
+			});
+			marcarToc(actual);
+		};
+		var pedirToc = actualizarToc; // cinco medidas: barato, no hace falta aplazarlo
+		window.addEventListener('scroll', pedirToc, { passive: true });
+		window.addEventListener('resize', pedirToc);
+		actualizarToc();
+		enlacesToc.forEach(function (a) {
+			a.addEventListener('click', function () {
+				marcarToc(a.getAttribute('href').slice(1));
+			});
+		});
+	}
+
 	Array.prototype.forEach.call(document.querySelectorAll('.copiar[data-copiar]'), function (b) {
 		b.addEventListener('click', function () {
 			if (!b._t) b._orig = b.textContent; // el rótulo de ese momento (en su idioma)

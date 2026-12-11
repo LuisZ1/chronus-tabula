@@ -19,10 +19,14 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/marca.css?v=4">
-  <link rel="stylesheet" href="css/portada.css?v=12">
+  <link rel="stylesheet" href="css/marca.css?v=5">
+  <link rel="stylesheet" href="css/portada.css?v=15">
 </head>
 <body>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-externo" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  </svg>
 
   <a data-i18n="comun.saltar" class="saltar" href="#contenido">Ir al contenido</a>
 
@@ -30,10 +34,11 @@
     <div class="cab-in">
       <a class="marca" href="index.html">Chronus Tabula</a>
       <nav data-i18n-aria="comun.secciones" class="nav" aria-label="Secciones">
-        <a data-i18n="legal.menu.exactitud" href="#exactitud" class="solo-ancho">Exactitud</a>
-        <a data-i18n="legal.menu.uso" href="#uso" class="solo-ancho">Uso permitido</a>
-        <a data-i18n="legal.menu.propiedad" href="#propiedad" class="solo-ancho">Propiedad intelectual</a>
-        <a data-i18n="legal.menu.terceros" href="#terceros" class="solo-ancho">Terceros</a>
+        <a data-i18n="index.menu.leer" href="index.html#leer" class="solo-ancho">Cómo se lee</a>
+        <a data-i18n="index.menu.clase" href="index.html#clase" class="solo-ancho">En clase</a>
+        <a data-i18n="comun.enlaces.fuentes" href="fuentes.html" class="solo-ancho">Fuentes</a>
+        <a data-i18n="comun.enlaces.colaborar" href="colaborar.html" class="solo-ancho">Colaborar</a>
+        <a href="https://github.com/LuisZ1/chronus-tabula" target="_blank" rel="noopener" class="solo-ancho">GitHub<svg class="icono" aria-hidden="true"><use href="#i-externo"/></svg></a>
         <span class="lang-box" data-i18n-no>
           <button type="button" id="langBtn" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="langMenu" title="Idioma · Language" aria-label="Idioma · Language"><span class="bandera" aria-hidden="true">🇪🇸</span></button>
           <ul id="langMenu" class="lang-menu" role="listbox" aria-label="Idioma · Language" hidden>
@@ -53,7 +58,21 @@
     </nav>
   </header>
 
-  <main id="contenido">
+  <main id="contenido" class="con-toc">
+
+    <!-- índice lateral (≥1100 px); js/portada.js marca la sección visible -->
+    <div class="toc-riel">
+      <nav class="toc" aria-labelledby="tocTitulo">
+        <p class="toc-titulo" id="tocTitulo" data-i18n="comun.enPagina">En esta página</p>
+        <ul>
+          <li><a data-i18n="legal.menu.exactitud" href="#exactitud">Exactitud</a></li>
+          <li><a data-i18n="legal.menu.uso" href="#uso">Uso permitido</a></li>
+          <li><a data-i18n="legal.menu.propiedadCorto" href="#propiedad">Propiedad</a></li>
+          <li><a data-i18n="legal.menu.terceros" href="#terceros">Terceros</a></li>
+          <li><a data-i18n="legal.contacto.titulo" href="#contacto">Contacto</a></li>
+        </ul>
+      </nav>
+    </div>
 
     <section class="hero legal">
       <div class="cont">
@@ -83,23 +102,23 @@
         <h2 data-i18n="legal.uso.titulo">Qué puedes hacer</h2>
         <dl class="leyenda-grande permisos">
           <div>
-            <dt><span data-i18n="legal.uso.si" class="chip">Sí</span></dt>
+            <dt><span data-i18n="legal.uso.si" class="chip si">Sí</span></dt>
             <dd><b data-i18n="legal.uso.aprender.titulo">Usar el mapa para aprender y enseñar</b><span data-i18n="legal.uso.aprender.texto">Consultarlo, proyectarlo en clase, compartir enlaces a momentos concretos y hacer capturas con fines educativos, citando «Chronus Tabula».</span></dd>
           </div>
           <div>
-            <dt><span data-i18n="legal.uso.si" class="chip">Sí</span></dt>
+            <dt><span data-i18n="legal.uso.si" class="chip si">Sí</span></dt>
             <dd><b data-i18n="legal.uso.citar.titulo">Citar datos concretos</b><span data-i18n="legal.uso.citar.texto">Una fecha, un gobernante o una cifra, con atribución.</span></dd>
           </div>
           <div>
-            <dt><span data-i18n="legal.uso.si" class="chip">Sí</span></dt>
+            <dt><span data-i18n="legal.uso.si" class="chip si">Sí</span></dt>
             <dd><b data-i18n="legal.uso.codigo.titulo">Estudiar el código y contribuir</b><span data-i18n="legal.uso.codigo.texto">Leer el código, descargarlo para uso personal no comercial y copiar el repositorio (<em>fork</em>) para proponer mejoras al proyecto por <em>pull request</em>.</span></dd>
           </div>
           <div>
-            <dt><span data-i18n="legal.uso.no" class="chip">No</span></dt>
+            <dt><span data-i18n="legal.uso.no" class="chip no">No</span></dt>
             <dd><b data-i18n="legal.uso.copiar.titulo">Copiar o comercializar la aplicación</b><span data-i18n="legal.uso.copiar.texto">Publicar otra copia de la web, venderla, integrarla en un producto o servicio de pago, o crear otra aplicación a partir de su código o de su diseño.</span></dd>
           </div>
           <div>
-            <dt><span data-i18n="legal.uso.no" class="chip">No</span></dt>
+            <dt><span data-i18n="legal.uso.no" class="chip no">No</span></dt>
             <dd><b data-i18n="legal.uso.reutilizar.titulo">Reutilizar la base de datos</b><span data-i18n="legal.uso.reutilizar.texto">Extraer o redistribuir los datos ya organizados (las fichas, su estructura y formato, los vínculos, los nombres por época), en todo o en una parte sustancial, para otra aplicación, base de datos o API, sea comercial o no, ni usarlos para alimentar o entrenar servicios comerciales.</span></dd>
           </div>
         </dl>
@@ -156,5 +175,6 @@
   </footer>
 
   <script src="js/idioma.js?v=2" defer></script>
+  <script src="js/portada.js?v=7" defer></script>
 </body>
 </html>

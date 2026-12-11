@@ -18,7 +18,9 @@ que usa el panel de administración:
     GET  /api/ajustes                    interruptor «solo países nuevos», cola pendiente, consultados
     POST /api/ajustes                    {"solo_nuevos": bool} | {"olvidar_cola": true}
     GET  /api/mapeo                      mapeo país ↔ OWID / Wikidata
-    GET  /api/propuestas?estado=pendiente
+    GET  /api/propuestas?estado=pendiente[&ligero=1]   (ligero: sin el payload, para listas largas)
+    GET  /api/propuestas/<id>/actual     la propuesta con su payload y la diferencia campo a campo
+                                         con lo que hay hoy en datos/ (actual → propuesto)
     POST /api/propuestas/accion          {"ids": [1,2], "accion": "aprobar"|"rechazar"}
     POST /api/exportar                   aplica lo aprobado a historia.json + valida
     GET  /api/fichas/…, POST /api/fichas/…  asistente de edición de fichas (ver api/editor.py)
@@ -28,12 +30,15 @@ La API está pensada para uso local del editor (escucha en 127.0.0.1).
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
 import time
+import unicodedata
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
 
 from seguridad import (cerrar_sesion, crear_sesion, crear_usuario, hay_usuarios,
                        validar_token, verificar)
@@ -45,7 +50,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(RAIZ, "web")
 sys.path.insert(0, os.path.join(RAIZ, "api", "fuentes"))
 from comun import (cargar_historia, compilar_web, conectar, progreso_borrar, progreso_hechas,  # noqa: E402
-                   consultas_hechas, pedir_parada, limpiar_parada, CODIGO_DETENIDO)
+                   consultas_hechas, pedir_parada, limpiar_parada, CODIGO_DETENIDO, DATOS, _leer_json)
 
 FUENTES = {
     "owid_poblacion": {
@@ -112,7 +117,7 @@ ingesta_viva = {"fid": None, "demo": False, "inicio": None, "lineas": [], "termi
 
 # Tope de seguridad por conector: deliberadamente enorme (7 días). La cola está
 # pensada para correr desatendida durante horas o días; si algo se queda colgado,
-# el botón «⏹ Detener» del panel para el conector limpiamente (entre país y país,
+# el botón «Detener» del panel para el conector limpiamente (entre país y país,
 # guardando el progreso) y la cola puede reanudarse desde ese conector.
 LIMITE_CONECTOR = 7 * 24 * 3600
 
@@ -172,7 +177,7 @@ def _correr_conector(fid, cfg, demo, limite=LIMITE_CONECTOR, todos=False):
             with estado_lock:
                 ingesta_viva["lineas"].append(
                     f"✘ «{fid}» superó el tope de seguridad ({limite // 86400} días) y se canceló. "
-                    "Si un conector no avanza, usa «⏹ Detener» en el panel: para entre país y país, "
+                    "Si un conector no avanza, usa «Detener» en el panel: para entre país y país, "
                     "guarda el progreso y permite reanudar.")
         elif proc.returncode == CODIGO_DETENIDO:
             estado = "detenido"
@@ -279,6 +284,218 @@ def init_ingestas(con):
         fuente TEXT PRIMARY KEY, fecha TEXT, ok INTEGER, salida TEXT)""")
 
 
+# ---------------------------------------------------------------------------
+# Diferencia antes/después de una propuesta
+#
+# Reproduce lo que haría api/exportar.py con la propuesta (sin escribir nada) y
+# la compara campo a campo con la ficha actual de datos/. Cada fila lleva un
+# estado: 'anadido' (no estaba), 'cambiado', 'igual' o 'quitado' (la propuesta
+# sustituye una lista entera y ese elemento desaparecería).
+# ---------------------------------------------------------------------------
+ID_FICHA_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+
+
+def _norm(t):
+    t = unicodedata.normalize("NFKD", str(t or ""))
+    return " ".join("".join(c for c in t if not unicodedata.combining(c)).lower().split())
+
+
+def _anio_txt(v):
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return f"{-v} a. C." if v < 0 else str(v)
+    return str(v)
+
+
+def leer_ficha(col, ident):
+    """(registro, ruta relativa) de la ficha con ese id en datos/<col>/, o (None, None).
+    Prueba primero <id>.json (países y conflictos se llaman así) y, si no, busca por id."""
+    if not isinstance(ident, str):
+        return None, None
+    if not os.path.isdir(DATOS):  # copia antigua sin datos/: historia.json monolítico
+        for r in cargar_historia().get(col, []):
+            if r.get("id") == ident:
+                return r, None
+        return None, None
+    carpeta = os.path.join(DATOS, col)
+    if ID_FICHA_RE.match(ident):
+        ruta = os.path.join(carpeta, ident + ".json")
+        if os.path.exists(ruta):
+            return _leer_json(ruta), f"datos/{col}/{ident}.json"
+    if os.path.isdir(carpeta):
+        for fn in sorted(os.listdir(carpeta)):
+            if fn.endswith(".json") and not fn.startswith("_"):
+                try:
+                    r = _leer_json(os.path.join(carpeta, fn))
+                except ValueError:
+                    continue
+                if r.get("id") == ident:
+                    return r, f"datos/{col}/{fn}"
+    return None, None
+
+
+def _fila(campo, actual, propuesto):
+    if actual is None and propuesto is None:
+        estado = "igual"
+    elif actual is None:
+        estado = "anadido"
+    elif propuesto is None:
+        estado = "quitado"
+    else:
+        estado = "igual" if actual == propuesto else "cambiado"
+    return {"campo": campo, "actual": actual, "propuesto": propuesto, "estado": estado}
+
+
+def _resto(item, fuera):
+    """El elemento sin sus claves de emparejamiento; si solo queda un campo, su valor."""
+    if not isinstance(item, dict):
+        return item
+    r = {k: v for k, v in item.items() if k not in fuera}
+    if not r:
+        return "presente"  # el elemento no tiene más datos que su clave
+    return next(iter(r.values())) if len(r) == 1 else r
+
+
+def _orden_valor(v):
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return (0, v, "")
+    return (1, 0, str(v))
+
+
+def diff_lista(etiqueta, actual, propuesta, clave, rotulo=str):
+    """Compara dos listas de objetos emparejándolos por item[clave]. La propuesta
+    SUSTITUYE la lista: lo que solo está en la actual sale como 'quitado'."""
+    def indexar(lista):
+        out, vistos = {}, {}
+        for it in lista or []:
+            if not isinstance(it, dict):
+                continue
+            k = it.get(clave)
+            n = vistos.get(repr(k), 0)
+            vistos[repr(k)] = n + 1
+            out[(repr(k), n)] = (k, it)
+        return out
+    a, p = indexar(actual), indexar(propuesta)
+    claves = sorted(set(a) | set(p), key=lambda kn: (_orden_valor((a.get(kn) or p.get(kn))[0]), kn[1]))
+    filas = []
+    for kn in claves:
+        k = (a.get(kn) or p.get(kn))[0]
+        va = _resto(a[kn][1], {clave}) if kn in a else None
+        vp = _resto(p[kn][1], {clave}) if kn in p else None
+        filas.append(_fila(f"{etiqueta} · {rotulo(k)}" + (f" ({kn[1] + 1})" if kn[1] else ""), va, vp))
+    return filas
+
+
+def _fila_fuente(reg, fuente):
+    """exportar.py añade la fuente solo si no hay otra con el mismo id."""
+    if not isinstance(fuente, dict) or not fuente.get("id"):
+        return []
+    previa = next((f for f in reg.get("fuentes") or [] if f.get("id") == fuente["id"]), None)
+    if previa is not None:
+        return [_fila(f"fuente · {fuente['id']}", previa, previa)]
+    return [_fila(f"fuente · {fuente['id']}", None, fuente)]
+
+
+def _diff_entrada(etiqueta, existentes, nueva, parecida, orden_claves):
+    """Para las propuestas que AÑADEN un elemento a una lista (gobernante, batalla):
+    se compara con el elemento existente más parecido, si lo hay."""
+    previa = next((x for x in existentes if parecida(x)), None) if isinstance(nueva, dict) else None
+    claves = [k for k in orden_claves if k in (nueva or {})] + sorted(k for k in (nueva or {}) if k not in orden_claves)
+    filas = [_fila(f"{etiqueta} · {k}", (previa or {}).get(k), nueva.get(k)) for k in claves]
+    return filas, previa
+
+
+def comparar_propuesta(tipo, pais_id, payload):
+    """Qué cambiaría en datos/ si se exportase esta propuesta. Devuelve
+    {nuevo, destino, entidad, nota, filas[]}; 'nuevo' = no se pudo determinar el
+    valor actual (ficha inexistente o tipo desconocido): todo se muestra como nuevo."""
+    payload = payload if isinstance(payload, dict) else {}
+    out = {"nuevo": False, "destino": None, "entidad": None, "nota": "", "filas": []}
+    if tipo == "batalla":
+        conflicto, ruta = leer_ficha("conflictos", payload.get("conflicto"))
+        if not conflicto:
+            out.update(nuevo=True, nota=f"El conflicto «{payload.get('conflicto')}» no existe en datos/: "
+                                        "al exportar, esta propuesta se omitirá.")
+            return out
+        b = payload.get("batalla") or {}
+        nb = _norm(b.get("nombre"))
+        filas, previa = _diff_entrada(
+            "batalla", conflicto.get("batallas") or [], b,
+            lambda x: _norm(x.get("nombre")) == nb or (
+                x.get("anio") == b.get("anio") and x.get("lat") == b.get("lat") and x.get("lng") == b.get("lng")),
+            ["nombre", "anio", "hasta", "lat", "lng"])
+        n = len(conflicto.get("batallas") or [])
+        if previa is not None:
+            out["nota"] = (f"Ya hay una batalla parecida en el conflicto («{previa.get('nombre')}», "
+                           f"{_anio_txt(previa.get('anio'))}). Exportar AÑADE la propuesta como batalla nueva, "
+                           "no sustituye la existente: si es la misma, recházala.")
+        else:
+            out["nota"] = f"Batalla nueva: se añadirá a las {n} que ya tiene el conflicto."
+        out.update(destino=ruta, entidad=conflicto.get("nombre") or conflicto.get("id"),
+                   filas=filas + _fila_fuente(conflicto, payload.get("fuente")))
+        return out
+
+    if tipo not in ("poblacion", "gobernante", "resena", "escudos", "banderas"):
+        out.update(nuevo=True, nota=f"Tipo de propuesta «{tipo}» sin comparación disponible: se muestra como nuevo.")
+        return out
+    pais, ruta = leer_ficha("paises", pais_id)
+    if not pais:
+        out.update(nuevo=True, nota=f"El país «{pais_id}» no existe en datos/: al exportar, esta propuesta se omitirá.")
+        return out
+    out.update(destino=ruta, entidad=pais.get("nombre") or pais.get("id"))
+    if tipo == "poblacion":
+        filas = diff_lista("población", pais.get("poblacion"), payload.get("poblacion"), "anio", _anio_txt)
+        out["nota"] = "La propuesta sustituye la serie de población entera."
+    elif tipo in ("escudos", "banderas"):
+        filas = diff_lista("escudo" if tipo == "escudos" else "bandera",
+                           pais.get(tipo), payload.get(tipo), "archivo")
+        out["nota"] = f"La propuesta sustituye la lista de {tipo} entera."
+    elif tipo == "resena":
+        filas = [_fila("reseña", pais.get("resena"), payload.get("resena"))]
+    else:  # gobernante
+        g = payload.get("gobernante") or {}
+        ng = _norm(g.get("nombre"))
+        existentes = pais.get("gobernantes") or []
+        # el más parecido: mismo nombre y mismo año de inicio; si no, solo mismo nombre
+        mismos = [x for x in existentes if _norm(x.get("nombre")) == ng]
+        mismos.sort(key=lambda x: x.get("desde") != g.get("desde"))
+        filas, previa = _diff_entrada("gobernante", mismos, g, lambda x: True,
+                                      ["nombre", "cargo", "titulo", "desde", "hasta"])
+        if previa is not None:
+            out["nota"] = (f"Ya hay un gobernante «{previa.get('nombre')}» ({_anio_txt(previa.get('desde'))}–"
+                           f"{_anio_txt(previa.get('hasta')) if previa.get('hasta') is not None else 'en el cargo'}). "
+                           "Exportar AÑADE la propuesta como entrada nueva, no sustituye la existente: "
+                           "si es el mismo, recházala.")
+        else:
+            out["nota"] = f"Gobernante nuevo: se añadirá a los {len(existentes)} que ya tiene la ficha."
+    filas += _fila_fuente(pais, payload.get("fuente"))
+    # exportar.py marca la ficha como revisada por una persona
+    filas.append(_fila("revisión · estado", (pais.get("revision") or {}).get("estado"), "validado"))
+    out["filas"] = filas
+    return out
+
+
+_nombres_cache = {"t": 0.0, "mapa": {}}
+
+
+def nombres_paises():
+    """{id: nombre} de datos/paises (para buscar por nombre en la lista de propuestas).
+    Se cachea unos segundos: la lista se pide a menudo y no cambia entre peticiones."""
+    if time.time() - _nombres_cache["t"] > 30:
+        mapa = {}
+        carpeta = os.path.join(DATOS, "paises")
+        if os.path.isdir(carpeta):
+            for fn in os.listdir(carpeta):
+                if fn.endswith(".json") and not fn.startswith("_"):
+                    try:
+                        r = _leer_json(os.path.join(carpeta, fn))
+                    except ValueError:
+                        continue
+                    if r.get("id"):
+                        mapa[r["id"]] = r.get("nombre") or r["id"]
+        _nombres_cache.update(t=time.time(), mapa=mapa)
+    return _nombres_cache["mapa"]
+
+
 class Manejador(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=WEB, **kw)
@@ -351,8 +568,12 @@ class Manejador(SimpleHTTPRequestHandler):
         if ruta == "/api/ajustes":
             return self.api_ajustes()
         if ruta == "/api/propuestas":
-            params = dict(p.split("=", 1) for p in query.split("&") if "=" in p)
-            return self.api_propuestas(params.get("estado", "pendiente"))
+            params = {k: v[-1] for k, v in parse_qs(query).items()}
+            return self.api_propuestas(params.get("estado", "pendiente"), params.get("ligero") in ("1", "true"))
+        if ruta.startswith("/api/propuestas/"):
+            partes = ruta[len("/api/propuestas/"):].strip("/").split("/")
+            if len(partes) == 2 and partes[1] == "actual":
+                return self.api_propuesta_actual(partes[0])
         if ruta.startswith("/api/fichas/"):
             return self.api_fichas_get(ruta[len("/api/fichas/"):].strip("/").split("/"))
         if ruta.startswith("/api/"):
@@ -474,14 +695,47 @@ class Manejador(SimpleHTTPRequestHandler):
             "fuentes": [f.get("id") for f in p.get("fuentes", [])],
         } for p in h["paises"] if p.get("owid") or p.get("wikidata")])
 
-    def api_propuestas(self, estado):
+    def api_propuestas(self, estado, ligero=False):
+        """Lista de propuestas de un estado. Con ligero=True no incluye el payload
+        (el panel lo pide al abrir cada fila con /api/propuestas/<id>/actual)."""
         con = conectar()
         filas = con.execute(
-            "SELECT id, tipo, pais, resumen, fuente, estado, creado, payload FROM propuestas "
-            "WHERE estado=? ORDER BY pais, id", (estado,)).fetchall()
+            "SELECT id, tipo, pais, resumen, fuente, estado, creado" + ("" if ligero else ", payload") +
+            " FROM propuestas WHERE estado=? ORDER BY pais, id", (estado,)).fetchall()
         con.close()
-        self.json_out([{"id": f[0], "tipo": f[1], "pais": f[2], "resumen": f[3], "fuente": f[4],
-                        "estado": f[5], "creado": f[6], "payload": json.loads(f[7])} for f in filas])
+        nombres = nombres_paises()
+        out = []
+        for f in filas:
+            p = {"id": f[0], "tipo": f[1], "pais": f[2], "pais_nombre": nombres.get(f[2]), "resumen": f[3],
+                 "fuente": f[4], "estado": f[5], "creado": f[6]}
+            if not ligero:
+                p["payload"] = json.loads(f[7])
+            out.append(p)
+        self.json_out(out)
+
+    def api_propuesta_actual(self, pid):
+        """Una propuesta con su payload y la comparación con el valor vigente en datos/."""
+        try:
+            pid = int(pid)
+        except ValueError:
+            return self.json_out({"error": "id de propuesta no válido"}, 400)
+        con = conectar()
+        f = con.execute("SELECT id, tipo, pais, resumen, fuente, estado, creado, payload FROM propuestas "
+                        "WHERE id=?", (pid,)).fetchone()
+        con.close()
+        if not f:
+            return self.json_out({"error": f"no existe la propuesta #{pid}"}, 404)
+        try:
+            payload = json.loads(f[7])
+        except ValueError:
+            payload = f[7]
+        try:
+            comp = comparar_propuesta(f[1], f[2], payload)
+        except Exception as e:  # noqa: BLE001 — una ficha corrupta no debe tumbar la revisión
+            comp = {"nuevo": True, "destino": None, "entidad": None, "filas": [],
+                    "nota": f"No se pudo leer el valor actual: {e}"}
+        self.json_out({"id": f[0], "tipo": f[1], "pais": f[2], "resumen": f[3], "fuente": f[4],
+                       "estado": f[5], "creado": f[6], "payload": payload, **comp})
 
     def api_ajustes(self):
         """Interruptor «solo países nuevos / todos», cola a medias y cuántos países

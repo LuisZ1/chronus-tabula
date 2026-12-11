@@ -104,7 +104,7 @@ function updateBattles() {
 			// solo en el año (o años) en que se libró, ± el margen elegido
 			const bFin = b.hasta !== undefined && b.hasta !== null ? b.hasta : b.anio;
 			if (bFin < y - m || b.anio > y + m) continue;
-			marcaRotulada([b.lat, b.lng], 'b', `<span class="battle-label"><span class="battle-ico">⚔️</span><span>${escHtml(nombreTxt(b))}</span></span>`)
+			marcaRotulada([b.lat, b.lng], 'b', `<span class="battle-label"><span class="battle-ico">${icono('espadas')}</span><span>${escHtml(nombreTxt(b))}</span></span>`)
 				.bindPopup(() => battlePopupHtml(c, b), { maxWidth: 340 })
 				.addTo(state.battleLayer);
 		}
@@ -122,7 +122,7 @@ function updateEvents() {
 		const fin = ev.hasta !== undefined ? ev.hasta : ev.anio;
 		if (fin < y - m || ev.anio > y + m) continue;
 		const inv = ev.categoria === 'invento';
-		marcaRotulada([ev.lat, ev.lng], inv ? 'i' : 'e', `<span class="event-label"><span class="event-ico">${inv ? '💡' : '⭐'}</span><span>${escHtml(nombreTxt(ev))}</span></span>`)
+		marcaRotulada([ev.lat, ev.lng], inv ? 'i' : 'e', `<span class="event-label"><span class="event-ico">${icono(inv ? 'bombilla' : 'estrella')}</span><span>${escHtml(nombreTxt(ev))}</span></span>`)
 			.bindPopup(() => eventPopupHtml(ev), { maxWidth: 340 })
 			.addTo(state.eventLayer);
 	}
